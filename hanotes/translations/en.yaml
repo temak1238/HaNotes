@@ -1,0 +1,7 @@
+configuration:
+  log_level:
+    name: Log level
+    description: >-
+      How verbose HaNotes logs. All other settings are not here: Settings → Devices & services → HaNotes →
+      Configure (family, notes shared with Home Assistant, OpenTodo connection) and the gear icon inside HaNotes
+      (store areas, groupings, per-list sync).

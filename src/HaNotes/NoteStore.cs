@@ -467,12 +467,21 @@ public sealed class NoteStore(Db db)
     /// („increased“), ohne nur „exists“; ist er abgehakt → wieder offen mit der neuen Menge („revived“).
     /// Kategorie: gelernt (category_map) → Startwörterbuch → keine.
     /// </summary>
-    public ItemDto AddShoppingItem(long id, string input)
+    /// <param name="categoryId">Ladenbereich vorgeben (Eingabe direkt unter „Kühlregal“): gilt für neue Artikel und wird gelernt.</param>
+    public ItemDto AddShoppingItem(long id, string input, long? categoryId = null)
     {
         using var c = db.Open();
         using var tx = c.BeginTransaction();
         var (qty, text, explicitQty) = Shopping.ParseQuantity(input);
         var key = Shopping.Key(text);
+        var shopSet = ShopSet(c, tx);
+        if (categoryId is { } given && c.ExecuteScalar<long?>("SELECT set_id FROM shop_categories WHERE id = @given", new { given }, tx) != shopSet)
+            categoryId = null;
+        if (categoryId is not null)
+            c.Execute("""
+                INSERT INTO category_map (set_id, key, category_id) VALUES (@shopSet, @key, @categoryId)
+                ON CONFLICT(set_id, key) DO UPDATE SET category_id = excluded.category_id
+                """, new { shopSet, key, categoryId }, tx);
         var same = c.Query<ItemDto>("SELECT id, note_id, text, done, position, category_id, qty FROM note_items WHERE note_id = @id", new { id }, tx)
                     .Where(i => Shopping.Key(i.Text) == key).ToList();
         ItemDto result;
@@ -498,7 +507,7 @@ public sealed class NoteStore(Db db)
         else
         {
             var pos = MaxPos(c, tx, id) + 1;
-            var category = CategoryFor(c, tx, ShopSet(c, tx), key);
+            var category = categoryId ?? CategoryFor(c, tx, shopSet, key);
             var itemId = c.ExecuteScalar<long>("INSERT INTO note_items (note_id, text, done, position, category_id, qty) VALUES (@id, @text, 0, @pos, @category, @qty) RETURNING id",
                 new { id, text, pos, category, qty }, tx);
             result = new ItemDto { Id = itemId, NoteId = id, Text = text, Position = pos, CategoryId = category, Qty = qty, Result = "added" };

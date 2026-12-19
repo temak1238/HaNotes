@@ -1,5 +1,5 @@
 name: HaNotes
-version: "0.9.3"
+version: "0.9.4"
 slug: hanotes
 description: Notizen, Listen, Einkaufsliste und Zähler – Anmeldung über Home Assistant
 url: https://github.com/temak1238/HaNotes
@@ -21,3 +21,8 @@ homeassistant_api: true
 hassio_api: true
 discovery:
   - hanotes
+# Einzige Add-on-Option; alle übrigen Einstellungen: Integration (Geräte & Dienste → HaNotes → Konfigurieren) bzw. Zahnrad in der App
+options:
+  log_level: info
+schema:
+  log_level: list(debug|info|warning|error)

@@ -47,7 +47,7 @@ export async function openEditor(existing, type = 'text', labels = [], { groupSe
   dlg.showModal();
   if (existing) return;
   const n = note();
-  (n.type === 'text' ? dlg.querySelector('textarea.body') : dlg.querySelector('.add-row input'))?.focus();
+  (n.type === 'text' ? dlg.querySelector('textarea.body') : dlg.querySelector('.add-row input:not(.add-in-group)'))?.focus();
 }
 
 // ---------- Speichern ----------
@@ -155,8 +155,12 @@ function listBody(n) {
   const title = id => id !== null ? esc(catLabel(id)) : (shop ? 'Ohne Bereich' : 'Ohne Gruppe');
   if (shop) {
     const open = n.items.filter(i => !i.done), done = n.items.filter(i => i.done);
-    openHtml = groupByCategory(open, set).map(g => `<h4 class="cat-title">${title(g.categoryId)}</h4>
-        <ul class="open">${g.items.map(i => itemRow(i, 'shopping')).join('')}</ul>`).join('');
+    // Alle Ladenbereiche zeigen – auch leere –, jeder mit eigener Eingabezeile (Artikel direkt ins „Kühlregal“)
+    const grouped = new Map(groupByCategory(open, set).map(g => [g.categoryId, g.items]));
+    const block = catId => `<h4 class="cat-title">${title(catId)}</h4>
+        <ul class="open">${(grouped.get(catId) ?? []).map(i => itemRow(i, 'shopping')).join('')}</ul>
+        <div class="add-row group-add">＋ <input class="add-in-group" data-addcat="${catId ?? 0}" placeholder="In ${esc(catId === null ? 'Ohne Bereich' : catName(catId))} eintragen" maxlength="2000" enterkeyhint="enter"></div>`;
+    openHtml = (set?.groups ?? []).map(g => block(g.id)).join('') + (grouped.has(null) ? block(null) : '');
     doneHtml = done.map(i => itemRow(i, 'shopping')).join('');
     doneCount = done.length;
   } else {
@@ -327,11 +331,11 @@ function showSuggest(on) {
 }
 
 dlg.addEventListener('focusin', e => {
-  if (e.target.matches('.type-shopping .add-row input')) { sugg.visible = true; fetchSuggest(e.target.value.trim()); }
+  if (e.target.matches('.type-shopping .add-row input:not(.add-in-group)')) { sugg.visible = true; fetchSuggest(e.target.value.trim()); }
 });
 dlg.addEventListener('focusout', e => {
-  if (e.target.matches('.type-shopping .add-row input')) setTimeout(() => {
-    if (!dlg.querySelector('.add-row input')?.matches(':focus')) showSuggest(false);
+  if (e.target.matches('.type-shopping .add-row input:not(.add-in-group)')) setTimeout(() => {
+    if (!dlg.querySelector('.add-row input:not(.add-in-group)')?.matches(':focus')) showSuggest(false);
   }, 150);
 });
 // Vorschlag antippen, ohne dass das Eingabefeld den Fokus verliert (Tastatur bleibt offen)
@@ -346,7 +350,7 @@ dlg.addEventListener('input', e => {
     if (cur.id) { pending[key] = t.value; saveText(); }
     else cur.draft[key] = t.value;
     if (key === 'body') autosize(t);
-  } else if (t.matches('.type-shopping .add-row input')) {
+  } else if (t.matches('.type-shopping .add-row input:not(.add-in-group)')) {
     fetchSuggest(t.value.trim());
   }
 });
@@ -391,7 +395,7 @@ dlg.addEventListener('keydown', async e => {
   if (e.key !== 'Enter' && e.key !== 'Backspace') return;
   if (e.key === 'Enter' && t.matches('input.title')) {
     e.preventDefault();
-    (dlg.querySelector('textarea.body') ?? dlg.querySelector('.add-row input'))?.focus();
+    (dlg.querySelector('textarea.body') ?? dlg.querySelector('.add-row input:not(.add-in-group)'))?.focus();
   } else if (e.key === 'Enter' && t.matches('input.add-counter')) {
     e.preventDefault();
     const name = t.value.trim();
@@ -410,7 +414,7 @@ dlg.addEventListener('keydown', async e => {
     fetchSuggest('');
   } else if (e.key === 'Enter' && t.matches('li.item input.text, input.cname')) {
     e.preventDefault();
-    dlg.querySelector('.add-row input')?.focus(); // „change“ beim Verlassen speichert
+    dlg.querySelector('.add-row input:not(.add-in-group)')?.focus(); // „change“ beim Verlassen speichert
   } else if (e.key === 'Backspace' && t.matches('li.item input.text') && t.value === '') {
     e.preventDefault();
     const li = t.closest('li.item');
@@ -425,7 +429,7 @@ dlg.addEventListener('click', async e => {
   const del = t.closest('li.item .del');
   if (del) return deleteItem(Number(del.closest('li.item').dataset.item));
   const sg = t.closest('[data-sugg]');
-  if (sg) { await addItem(sg.dataset.sugg); fetchSuggest(dlg.querySelector('.add-row input')?.value.trim() ?? ''); return; }
+  if (sg) { await addItem(sg.dataset.sugg); fetchSuggest(dlg.querySelector('.add-row input:not(.add-in-group)')?.value.trim() ?? ''); return; }
   const catBtn = t.closest('button[data-cat]');
   if (catBtn) {
     const item = note().items.find(i => i.id === Number(catBtn.dataset.cat));

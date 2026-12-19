@@ -5,6 +5,12 @@ var opt = HaNotesOptions.FromEnvironment();
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.UseUrls(opt.Urls);
+// Protokoll-Stufe aus der Add-on-Konfiguration (/data/options.json: log_level debug|info|warning|error)
+if (HaNotesOptions.AddonLogLevel() is { } level)
+{
+    builder.Logging.SetMinimumLevel(level);
+    builder.Logging.AddFilter("System.Net.Http.HttpClient", level > LogLevel.Information ? level : LogLevel.Warning);
+}
 builder.Services.AddSingleton(opt);
 builder.Services.AddSingleton(new Db(opt.DbPath));
 // Home-Assistant-Variante; eine eigenständige Variante (OIDC/Pocket ID) registriert hier andere Umsetzungen.
@@ -113,6 +119,22 @@ public partial class Program;
 
 public sealed record HaNotesOptions(string DbPath, string? DevUser, string Urls, string Version)
 {
+    /// <summary>log_level aus /data/options.json (Add-on-Konfiguration); null außerhalb des Add-ons.</summary>
+    public static LogLevel? AddonLogLevel(string path = "/data/options.json")
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+            if (!doc.RootElement.TryGetProperty("log_level", out var v)) return null;
+            return v.GetString() switch
+            {
+                "debug" => LogLevel.Debug, "info" => LogLevel.Information, "warning" => LogLevel.Warning, "error" => LogLevel.Error, _ => null,
+            };
+        }
+        catch (Exception e) when (e is IOException or System.Text.Json.JsonException) { return null; }
+    }
+
     public static HaNotesOptions FromEnvironment()
     {
         var db = Environment.GetEnvironmentVariable("HANOTES_DB")

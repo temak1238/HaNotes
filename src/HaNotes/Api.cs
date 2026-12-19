@@ -151,7 +151,7 @@ public static class Api
             var type = store.TypeOf(id);
             if (!NoteTypes.HasItems(type)) return Results.BadRequest("Diese Notiz hat keine Liste.");
             var item = type == NoteTypes.ShoppingList
-                ? store.AddShoppingItem(id, text)
+                ? store.AddShoppingItem(id, text, input.CategoryId)
                 : store.AddItem(id, text, input.Done ?? false, input.AfterId, input.CategoryId);
             if (item.Result != "exists") hub.NoteChanged(id, Origin(ctx), await AudienceAsync(store, family, id, ctx.RequestAborted));
             return Results.Ok(item);

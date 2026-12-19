@@ -130,21 +130,28 @@ public sealed class UiTests : IAsyncLifetime
         Assert.Empty(errors);
     }
 
+    private static Task<string[]> ItemTexts(IPage p) =>
+        p.Locator("#editor ul.open li.item input.text").EvaluateAllAsync<string[]>("els => els.map(e => e.value)");
+
     [Fact]
     public async Task Einkaufsliste_mit_Bereichen_Duplikaten_und_Vorschlaegen()
     {
         var (p, errors) = await OpenAs("u-anna", "anna", "Anna", admin: true, new() { Width = 390, Height = 800 });
         await p.ClickAsync("#newShopping");
         await Assertions.Expect(p.Locator("#editor input.title")).ToHaveValueAsync("Einkaufsliste");
-        var add = p.Locator("#editor .add-row input");
+        var add = p.Locator("#editor .add-row input:not(.add-in-group)");
+        // Alle Ladenbereiche sichtbar, auch leere – jeder mit eigener Eingabezeile
+        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveCountAsync(11);
+        await Assertions.Expect(p.Locator("#editor .add-in-group")).ToHaveCountAsync(11);
         foreach (var item in new[] { "Milch", "Bananen", "Hundefutter" })
         {
             await add.FillAsync(item);
             await add.PressAsync("Enter");
         }
         await Assertions.Expect(p.Locator("#editor li.item")).ToHaveCountAsync(3);
-        // Reihenfolge = Weg durch den Laden
-        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["🥦 Obst & Gemüse", "🧀 Kühlregal", "Ohne Bereich"]);
+        // Reihenfolge = Weg durch den Laden; nicht erkannte Artikel unter „Ohne Bereich“ am Ende
+        Assert.Equal(["Bananen", "Milch", "Hundefutter"], await ItemTexts(p));
+        await Assertions.Expect(p.Locator("#editor .cat-title").Last).ToHaveTextAsync("Ohne Bereich");
 
         // Duplikat
         await add.FillAsync("milch");
@@ -155,7 +162,18 @@ public sealed class UiTests : IAsyncLifetime
         // Bereich zuweisen
         await p.Locator("#editor li.item", new() { Has = p.Locator("input[value=Hundefutter]") }).Locator(".cat-btn").ClickAsync();
         await p.Locator("#popup label", new() { HasText = "Haushalt" }).ClickAsync();
-        await Assertions.Expect(p.Locator("#editor .cat-title").Last).ToHaveTextAsync("🧽 Haushalt");
+        await Assertions.Expect(p.Locator("#editor .cat-title", new() { HasText = "Ohne Bereich" })).ToHaveCountAsync(0);
+
+        // Direkt in einen Bereich eintragen: „Spülmittel“ unter Haushalt
+        var haushalt = p.Locator("#editor .add-in-group[placeholder='In Haushalt eintragen']");
+        await haushalt.FillAsync("Spülmittel");
+        await haushalt.PressAsync("Enter");
+        await Assertions.Expect(p.Locator("#editor li.item")).ToHaveCountAsync(4);
+        var spuel = await p.EvaluateAsync<string>("() => window.__hanotes.store.notes.get([...window.__hanotes.store.notes.values()].find(n => n.type === 'shopping').id).items.find(i => i.text === 'Spülmittel').categoryId + ''");
+        var haushaltId = await p.EvaluateAsync<string>("() => [...document.querySelectorAll('#editor .add-in-group')].find(x => x.placeholder === 'In Haushalt eintragen').dataset.addcat");
+        Assert.Equal(haushaltId, spuel);
+        await p.Locator("#editor li.item", new() { Has = p.Locator("input[value='Spülmittel']") }).Locator(".del").ClickAsync(new() { Force = true });
+        await Assertions.Expect(p.Locator("#editor li.item")).ToHaveCountAsync(3);
 
         // Bereiche bearbeiten: umbenennen und neuen Bereich anlegen, dann zuordnen
         await p.Locator("#editor li.item", new() { Has = p.Locator("input[value=Hundefutter]") }).Locator(".cat-btn").ClickAsync();
@@ -173,7 +191,10 @@ public sealed class UiTests : IAsyncLifetime
         await p.ClickAsync("#settings [data-close]");
         await p.Locator("#editor li.item", new() { Has = p.Locator("input[value=Hundefutter]") }).Locator(".cat-btn").ClickAsync();
         await p.Locator("#popup label", new() { HasText = "Tierbedarf" }).ClickAsync();
-        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["🥦 Obst & Gemüse", "🧀 Milchprodukte", "🐶 Tierbedarf"]);
+        await Assertions.Expect(p.Locator("#editor .cat-title", new() { HasText = "Milchprodukte" })).ToHaveCountAsync(1);
+        await Assertions.Expect(p.Locator("#editor .cat-title", new() { HasText = "Kühlregal" })).ToHaveCountAsync(0);
+        await Assertions.Expect(p.Locator("#editor .cat-title").Last).ToHaveTextAsync("🐶 Tierbedarf");
+        Assert.Equal(["Bananen", "Milch", "Hundefutter"], await ItemTexts(p));
 
         // Einkaufen: Bananen in den Wagen, Einkauf abschließen
         await p.Locator("#editor li.item", new() { Has = p.Locator("input[value=Bananen]") }).Locator("input[type=checkbox]").CheckAsync();

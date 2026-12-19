@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.4
+
+- Einkaufsliste zeigt alle Ladenbereiche, auch leere, jeder mit eigener Eingabezeile (Artikel direkt ins „Kühlregal“;
+  die Zuordnung wird gelernt) – wie bei gruppierten Listen
+- Add-on-Option „Protokoll-Stufe“; ihre Beschreibung verweist auf die übrigen Einstellungen
+  (Geräte & Dienste → HaNotes → Konfigurieren bzw. Zahnrad in HaNotes)
+
 ## 0.9.3
 
 - Familie, Freigaben für Home Assistant und die OpenTodo-Verbindung werden in Home Assistant eingestellt:

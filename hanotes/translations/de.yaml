@@ -1,0 +1,7 @@
+configuration:
+  log_level:
+    name: Protokoll-Stufe
+    description: >-
+      Wie ausführlich HaNotes ins Protokoll schreibt. Weitere Einstellungen findest du nicht hier, sondern unter
+      Einstellungen → Geräte & Dienste → HaNotes → Konfigurieren (Familie, Freigaben für Home Assistant,
+      OpenTodo-Verbindung) und in HaNotes selbst über das Zahnrad (Ladenbereiche, Gruppierungen, Sync je Liste).
