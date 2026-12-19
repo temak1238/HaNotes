@@ -212,6 +212,24 @@ public sealed class UiTests : IAsyncLifetime
         // Griffe zum Sortieren auch in der gruppierten Einkaufsliste
         await Assertions.Expect(p.Locator("#editor ul.open li.item .handle")).ToHaveCountAsync(2);
         await Assertions.Expect(p.Locator("#editor ul.open[data-cat]").First).ToBeAttachedAsync();
+
+        // Ziehen in einen leeren Laden: Butter (Aldi) → auf die Überschrift „dm“
+        async Task DragTo(string item, ILocator target)
+        {
+            var h = await p.Locator("#editor li.item", new() { Has = p.Locator($"input[value='{item}' i]") }).Locator(".handle").BoundingBoxAsync();
+            var t = (await target.BoundingBoxAsync())!;
+            await p.Mouse.MoveAsync(h!.X + h.Width / 2, h.Y + h.Height / 2);
+            await p.Mouse.DownAsync();
+            for (var k = 1; k <= 8; k++)
+                await p.Mouse.MoveAsync(h.X + h.Width / 2, h.Y + (t.Y + t.Height / 2 - h.Y) * k / 8);
+            await p.Mouse.UpAsync();
+        }
+        string CatOf(string name) => $"() => {{ const n = [...window.__hanotes.store.notes.values()].find(n => n.type === 'shopping'); const set = window.__hanotes.store.groupSets.find(s => s.name === 'Läden'); const it = n.items.find(i => i.text.toLowerCase() === '{name}'); return (set.groups.find(g => g.id === it.categoryId) || {{ name: '-' }}).name; }}";
+        await DragTo("butter", p.Locator("#editor .cat-title", new() { HasText = "dm" }));
+        await p.WaitForFunctionAsync($"() => ({CatOf("butter")})() === 'dm'");
+        // Ziehen auf einen Eintrag in einer anderen Gruppe: Milch (ohne Zuordnung) → zu Butter (dm)
+        await DragTo("milch", p.Locator("#editor li.item", new() { Has = p.Locator("input[value='butter' i]") }));
+        await p.WaitForFunctionAsync($"() => ({CatOf("milch")})() === 'dm'");
         Assert.Empty(errors);
     }
 

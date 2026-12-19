@@ -307,3 +307,6 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 
 /* Allgemeine Eingabezeile oben in gruppierten Listen/Einkaufsliste: etwas abgesetzt von den Gruppen */
 .editor .add-row.main-add { margin: 2px 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+
+/* Leere Gruppe bleibt beim Ziehen als Ablagefläche erreichbar */
+.editor ul.open[data-cat]:empty { min-height: 6px; }

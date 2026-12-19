@@ -670,8 +670,22 @@ dlg.addEventListener('pointermove', e => {
   if (dx > INDENT_PX && canIndent) drag.li.classList.add('child');
   else if (dx < -INDENT_PX) drag.li.classList.remove('child');
   else if (Math.abs(dx) <= INDENT_PX) drag.li.classList.toggle('child', drag.wasChild);
-  let over = document.elementFromPoint(e.clientX, e.clientY)?.closest('ul.open li.item');
-  if (!over || over === drag.li) return;
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  let over = under?.closest('ul.open li.item');
+  if (!over) {
+    // Über einer Gruppen-Überschrift, ihrer (evtl. leeren) Liste oder ihrer Eingabezeile → ans Ende dieser Gruppe
+    const zone = under?.closest('ul.open[data-cat], .cat-title, .group-add');
+    const ul = !zone ? null
+      : zone.matches('ul.open') ? zone
+      : zone.classList.contains('cat-title') ? zone.nextElementSibling
+      : zone.previousElementSibling;
+    if (ul?.matches('ul.open[data-cat]') && drag.li.parentNode !== ul && !drag.li.classList.contains('child')) {
+      ul.appendChild(drag.li);
+      drag.moved = true;
+    }
+    return;
+  }
+  if (over === drag.li) return;
   const r = over.getBoundingClientRect();
   const before = e.clientY < r.top + r.height / 2;
   if (drag.children.length && over.classList.contains('child')) {

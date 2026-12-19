@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.9
+
+- Ziehen in eine andere Gruppe klappt jetzt auch, wenn die Gruppe leer ist: auf die Überschrift, den leeren Platz
+  oder die Eingabezeile der Gruppe ziehen
+
 ## 0.9.8
 
 - Einkaufsliste wählt ihre Gruppierung selbst (Knopf „Gruppieren nach …“ im Editor): Ladenbereiche oder eine
