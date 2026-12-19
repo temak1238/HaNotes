@@ -167,6 +167,10 @@ public class NotesApiTests : IDisposable
         var ws = _app.Factory.Server.CreateWebSocketClient();
         ws.ConfigureRequest = r => r.Headers["X-Remote-User-Id"] = Ben;
         using var socket = await ws.ConnectAsync(new Uri(_app.Factory.Server.BaseAddress, "api/ws?client=ben-1"), CancellationToken.None);
+        // Warten, bis der Server die Verbindung angemeldet hat (sonst geht die Meldung auf langsamen Rechnern ins Leere)
+        var hub = (LiveHub)_app.Factory.Services.GetService(typeof(LiveHub))!;
+        for (var i = 0; i < 100 && hub.Count == 0; i++) await Task.Delay(50);
+        Assert.Equal(1, hub.Count);
 
         // Private Notiz: Ben darf davon nichts mitbekommen – die erste Meldung muss die Familiennotiz sein.
         await _app.Client(Anna, clientId: "anna-1").CreateAsync(new { title = "Privat" });

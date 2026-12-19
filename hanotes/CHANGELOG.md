@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.4
+## 0.9.5
 
 - Einkaufsliste zeigt alle Ladenbereiche, auch leere, jeder mit eigener Eingabezeile (Artikel direkt ins „Kühlregal“;
   die Zuordnung wird gelernt) – wie bei gruppierten Listen
