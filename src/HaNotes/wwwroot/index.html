@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notizen</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script>
+// Schnellstart: zuletzt übernommenes HA-Design sofort setzen (kein Aufblitzen) und die Daten schon jetzt anfragen,
+// parallel zum Laden der Skripte. store.loadAll() nimmt diese Antworten beim ersten Mal entgegen.
+try {
+  const t = JSON.parse(localStorage.getItem('hanotes-theme') || 'null');
+  if (t && window.parent !== window) {
+    const r = document.documentElement;
+    for (const k in t) if (k.startsWith('--')) r.style.setProperty(k, t[k]);
+    if (t.theme) r.dataset.theme = t.theme;
+    r.classList.add('ha-themed'); if (t['--page-bg']) r.classList.add('ha-bg');
+  }
+} catch (e) {}
+window.__boot = Object.fromEntries(['me', 'users', 'groupsets', 'notes'].map(p =>
+  [p, fetch('api/' + p).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))]));
+</script>
+<link rel="stylesheet" href="v/{{v}}/app.css">
+<link rel="modulepreload" href="v/{{v}}/js/api.js">
+<link rel="modulepreload" href="v/{{v}}/js/attachments.js">
+<link rel="modulepreload" href="v/{{v}}/js/app.js">
+<link rel="modulepreload" href="v/{{v}}/js/counter.js">
+<link rel="modulepreload" href="v/{{v}}/js/dialogs.js">
+<link rel="modulepreload" href="v/{{v}}/js/editor.js">
+<link rel="modulepreload" href="v/{{v}}/js/ha-settings.js">
+<link rel="modulepreload" href="v/{{v}}/js/icons.js">
+<link rel="modulepreload" href="v/{{v}}/js/settings.js">
+<link rel="modulepreload" href="v/{{v}}/js/shopping.js">
+<link rel="modulepreload" href="v/{{v}}/js/store.js">
+<link rel="modulepreload" href="v/{{v}}/js/sync-settings.js">
+<link rel="modulepreload" href="v/{{v}}/js/theme.js">
+<link rel="modulepreload" href="v/{{v}}/js/tree.js">
+<link rel="modulepreload" href="v/{{v}}/js/util.js">
+<link rel="modulepreload" href="v/{{v}}/js/viewport.js">
+</head>
+<body>
+<header class="top">
+  <div class="search">
+    <span class="icon" data-icon="search" data-size="20"></span>
+    <input id="search" type="search" placeholder="Notizen durchsuchen" autocomplete="off">
+  </div>
+  <button id="settingsBtn" class="icon-btn" title="Einstellungen" data-icon="settings"></button>
+</header>
+
+<nav class="chips" id="chips"></nav>
+
+<div id="banner" class="banner" hidden></div>
+
+<main>
+  <div class="composer" id="composer">
+    <button id="newText" class="composer-text">Notiz schreiben …</button>
+    <button id="newList" class="icon-btn" title="Neue Liste" data-icon="checklist"></button>
+    <button id="newShopping" class="icon-btn" title="Einkaufsliste öffnen" data-icon="cart"></button>
+    <button id="newCounter" class="icon-btn" title="Neuer Zähler (Strichliste)" data-icon="tally"></button>
+  </div>
+  <section id="pinned" hidden>
+    <h2 class="section-title">Angeheftet</h2>
+    <div class="grid" id="pinnedGrid"></div>
+  </section>
+  <section id="others">
+    <h2 class="section-title" id="othersTitle" hidden>Weitere</h2>
+    <div class="grid" id="grid"></div>
+  </section>
+  <p class="empty" id="empty" hidden></p>
+  <p class="footer muted" id="footer"></p>
+</main>
+
+<dialog id="editor" class="editor-dialog"></dialog>
+<dialog id="settings" class="editor-dialog settings-dialog"></dialog>
+<dialog id="popup" class="popup-dialog"></dialog>
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="v/{{v}}/js/app.js"></script>
+</body>
+</html>

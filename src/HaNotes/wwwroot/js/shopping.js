@@ -1,0 +1,31 @@
+import { store } from './store.js';
+
+// Gruppierungen und Gruppen kommen vom Server (store.groupSets / store.categories, bearbeitbar).
+// „Ladenbereiche“ ist die Gruppierung mit kind = 'shop'; jede normale Liste kann eine Gruppierung wählen.
+export const shopSet = () => store.groupSets.find(s => s.kind === 'shop') ?? null;
+export const setById = id => store.groupSets.find(s => s.id === id) ?? null;
+export const catOf = id => store.categories.find(c => c.id === id) ?? null;
+export const catIcon = id => catOf(id)?.icon || '';
+/** Symbol und Name bzw. nur der Name, wenn die Gruppe kein Symbol hat. */
+export const catLabel = id => [catIcon(id), catName(id)].filter(Boolean).join(' ');
+export const catName = id => catOf(id)?.name ?? 'Ohne Gruppe';
+
+/** Gruppierung einer Notiz (Einkaufsliste: immer Ladenbereiche). */
+export const noteSet = n => n.type === 'shopping' ? (setById(n.groupSetId) ?? shopSet()) : setById(n.groupSetId);
+
+/** Einträge nach Gruppe in der Reihenfolge der Gruppierung, ohne Gruppe am Ende. */
+export function groupByCategory(items, set = shopSet()) {
+  const order = new Map((set?.groups ?? []).map((c, i) => [c.id, i]));
+  const groups = new Map();
+  for (const i of items) {
+    const k = order.has(i.categoryId) ? i.categoryId : null;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(i);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a === null ? 1e9 : order.get(a)) - (b === null ? 1e9 : order.get(b)))
+    .map(([categoryId, list]) => ({ categoryId, items: list }));
+}
+
+/** Für Karten: offene Artikel in Gruppen-Reihenfolge. */
+export const sortForShop = (items, set = shopSet()) => groupByCategory(items, set).flatMap(g => g.items);

@@ -1,0 +1,73 @@
+# Release: Tag v<Version> pushen →
+#   1. Versionen prüfen (csproj = config.yaml = manifest.json = Tag), Tests (ohne Oberflächen-Tests, die brauchen Edge)
+#   2. App bauen, Add-on-Image für amd64 + aarch64 nach ghcr.io/temak1238/hanotes (HA lädt es nur noch)
+#   3. GitHub-Release (der Marketplace/HACS installiert die Integration aus custom_components/ dieses Tags)
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versionen prüfen
+        id: version
+        shell: bash
+        run: |
+          proj=$(grep -oP '(?<=<Version>)[^<]+' src/HaNotes/HaNotes.csproj)
+          cfg=$(grep -oP '^version:\s*"?\K[^"\s]+' hanotes/config.yaml)
+          int=$(grep -oP '"version":\s*"\K[^"]+' custom_components/hanotes/manifest.json)
+          echo "csproj=$proj config.yaml=$cfg manifest.json=$int ref=$GITHUB_REF_NAME"
+          [ "$proj" = "$cfg" ] && [ "$proj" = "$int" ] || { echo "::error::Versionen unterschiedlich"; exit 1; }
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$proj" ]; then echo "::error::Tag passt nicht zu $proj"; exit 1; fi
+          echo "version=$proj" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Tests
+        run: dotnet test HaNotes.slnx --nologo --filter "FullyQualifiedName!~UiTests"
+
+      - name: App bauen
+        run: dotnet publish src/HaNotes -c Release -o hanotes/app --nologo
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Add-on-Image bauen und hochladen
+        uses: docker/build-push-action@v6
+        with:
+          context: hanotes
+          platforms: linux/amd64,linux/arm64
+          push: true
+          build-args: BUILD_VERSION=${{ steps.version.outputs.version }}
+          tags: |
+            ghcr.io/temak1238/hanotes:${{ steps.version.outputs.version }}
+            ghcr.io/temak1238/hanotes:latest
+
+      - name: GitHub-Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          v=${{ steps.version.outputs.version }}
+          # Abschnitt dieser Version aus dem Changelog als Release-Text
+          awk -v v="## $v" '$0==v{f=1;next} /^## /{f=0} f' hanotes/CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "HaNotes $v" > notes.md
+          gh release create "v$v" --title "HaNotes $v" --notes-file notes.md

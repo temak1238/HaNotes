@@ -1,0 +1,22 @@
+{
+  "config": {
+    "step": {
+      "hassio_confirm": {
+        "title": "HaNotes",
+        "description": "Das HaNotes-Add-on wurde gefunden. Einrichten, damit die Einkaufsliste (und weitere freigegebene Listen) als To-do-Liste in Home Assistant und für Sprachbefehle verfügbar ist?"
+      },
+      "user": {
+        "title": "HaNotes",
+        "description": "Adresse und Token des HaNotes-Servers. Mit dem Add-on geschieht das automatisch.",
+        "data": { "host": "Host", "port": "Port", "token": "Token" }
+      }
+    },
+    "error": {
+      "cannot_connect": "HaNotes ist nicht erreichbar.",
+      "invalid_auth": "Das Token wurde abgelehnt."
+    },
+    "abort": {
+      "already_configured": "HaNotes ist bereits eingerichtet."
+    }
+  }
+}

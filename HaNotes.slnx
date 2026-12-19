@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HaNotes/HaNotes.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HaNotes.Tests/HaNotes.Tests.csproj" />
+  </Folder>
+</Solution>

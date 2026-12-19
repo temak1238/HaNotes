@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.9.1
+
+Erste öffentliche Version.
+
+- Notizen, Listen mit Unterpunkten, Einkaufsliste mit Mengen und Ladenbereichen, Zähler (Strichlisten)
+- Privat, für die Familie oder für bestimmte Personen freigeben; Anmeldung komplett über Home Assistant (Ingress)
+- Eigene Gruppierungen für Listen, Labels, Farben, Archiv, Live-Abgleich zwischen allen Geräten
+- Anhänge: Bilder und PDFs (Fotos werden im Browser verkleinert, Vollbild mit PDF-Vorschau)
+- Optik aus dem aktiven HA-Theme (auch Glas-Themes mit Hintergrundbild), schneller Start
+- Sync nach OpenTodo (optional): Listen als Projekte, Gruppen als Abschnitte, Abhaken in beide Richtungen
+- Mit der Integration „HaNotes“ (Marketplace): Listen als To-do-Entitäten, Sprachbefehle über Assist,
+  Dashboard-Karte, Teilen-Menü der HA-App speichert Text und Links als Notiz

@@ -1,0 +1,11 @@
+bin/
+obj/
+publish/
+node_modules/
+*.user
+.vs/
+*.db
+*.db-shm
+*.db-wal
+hanotes/app/
+__pycache__/
