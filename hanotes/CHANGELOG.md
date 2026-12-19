@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.3
+
+- Familie, Freigaben für Home Assistant und die OpenTodo-Verbindung werden in Home Assistant eingestellt:
+  Einstellungen → Geräte & Dienste → HaNotes → Konfigurieren (nur Admins). Ladenbereiche, Gruppierungen
+  und der Sync je Liste bleiben in HaNotes; ohne Integration geht alles weiter in der App
+- In der HA-Konfiguration stehen nur geteilte Notizen zur Freigabe (keine privaten)
+
 ## 0.9.2
 
 - Symbol für das Add-on (App-Store) und die Integration (Geräte & Dienste, ab HA 2026.3 aus `brand/`)

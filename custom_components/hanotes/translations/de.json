@@ -3,7 +3,7 @@
     "step": {
       "hassio_confirm": {
         "title": "HaNotes",
-        "description": "Das HaNotes-Add-on wurde gefunden. Einrichten, damit die Einkaufsliste (und weitere freigegebene Listen) als To-do-Liste in Home Assistant und für Sprachbefehle verfügbar ist?"
+        "description": "Das HaNotes-Add-on wurde gefunden. Einrichten, damit die Einkaufsliste (und weitere freigegebene Notizen) in Home Assistant, auf dem Dashboard und für Sprachbefehle verfügbar ist?"
       },
       "user": {
         "title": "HaNotes",
@@ -17,6 +17,49 @@
     },
     "abort": {
       "already_configured": "HaNotes ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HaNotes konfigurieren",
+        "description": "Ladenbereiche, Gruppierungen und den Sync je Liste stellst du in HaNotes selbst ein (Zahnrad).",
+        "menu_options": {
+          "family": "Familie",
+          "exposed": "Freigaben für Home Assistant",
+          "opentodo": "OpenTodo-Verbindung"
+        }
+      },
+      "family": {
+        "title": "Familie",
+        "description": "Wer gehört zur Familie? Familien-Notizen sehen nur diese Personen, und nur sie stehen bei „Teilen mit …“ zur Auswahl. Technische Konten (Wand-Tablets, Geräte) abwählen. Nichts gewählt = alle aktiven Benutzer.",
+        "data": { "members": "Familienmitglieder" }
+      },
+      "exposed": {
+        "title": "Freigaben für Home Assistant",
+        "description": "Diese Notizen gibt es zusätzlich zur Einkaufsliste in Home Assistant: als Dashboard-Karte, Listen außerdem als To-do-Liste und für Sprachbefehle. Zur Auswahl stehen nur geteilte Notizen – was hier freigegeben ist, sieht jeder, der das Dashboard sieht.",
+        "data": { "notes": "Notizen" }
+      },
+      "opentodo": {
+        "title": "OpenTodo-Verbindung",
+        "description": "Ausgewählte Listen werden regelmäßig nach OpenTodo übertragen. Welche Listen in welches Projekt gehen, stellst du in HaNotes ein (Zahnrad → Sync mit OpenTodo). API-Token: {token_state}.",
+        "data": {
+          "url": "Adresse",
+          "token": "API-Token (leer lassen = unverändert)",
+          "interval": "Takt",
+          "enabled": "Automatisch synchronisieren"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Die Adresse bitte als https://… angeben.",
+      "invalid_auth": "OpenTodo hat das API-Token abgelehnt.",
+      "cannot_connect": "OpenTodo ist unter dieser Adresse nicht erreichbar.",
+      "invalid_interval": "Takt: 1 bis 24 Stunden.",
+      "unknown": "Speichern fehlgeschlagen."
+    },
+    "abort": {
+      "cannot_connect": "HaNotes ist gerade nicht erreichbar – läuft das Add-on?"
     }
   }
 }

@@ -3,7 +3,7 @@
     "step": {
       "hassio_confirm": {
         "title": "HaNotes",
-        "description": "The HaNotes add-on was found. Set it up so the shopping list (and other shared lists) become to-do lists in Home Assistant and for voice commands?"
+        "description": "The HaNotes add-on was found. Set it up so the shopping list (and other shared notes) become available in Home Assistant, on dashboards and for voice commands?"
       },
       "user": {
         "title": "HaNotes",
@@ -17,6 +17,49 @@
     },
     "abort": {
       "already_configured": "HaNotes is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure HaNotes",
+        "description": "Store areas, groupings and per-list sync are set up in HaNotes itself (gear icon).",
+        "menu_options": {
+          "family": "Family",
+          "exposed": "Notes shared with Home Assistant",
+          "opentodo": "OpenTodo connection"
+        }
+      },
+      "family": {
+        "title": "Family",
+        "description": "Who belongs to the family? Only they see family notes and can be picked when sharing. Deselect technical accounts (wall tablets, devices). Nothing selected = all active users.",
+        "data": { "members": "Family members" }
+      },
+      "exposed": {
+        "title": "Notes shared with Home Assistant",
+        "description": "Besides the shopping list, these notes are available in Home Assistant: as dashboard card, lists also as to-do list and for voice commands. Only shared notes can be selected – anyone who sees the dashboard sees them.",
+        "data": { "notes": "Notes" }
+      },
+      "opentodo": {
+        "title": "OpenTodo connection",
+        "description": "Selected lists are synced to OpenTodo regularly. Which list goes to which project is set in HaNotes (gear → Sync with OpenTodo). API token: {token_state}.",
+        "data": {
+          "url": "Address",
+          "token": "API token (leave empty to keep)",
+          "interval": "Interval",
+          "enabled": "Sync automatically"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Please enter the address as https://…",
+      "invalid_auth": "OpenTodo rejected the API token.",
+      "cannot_connect": "OpenTodo is not reachable at this address.",
+      "invalid_interval": "Interval: 1 to 24 hours.",
+      "unknown": "Saving failed."
+    },
+    "abort": {
+      "cannot_connect": "HaNotes is not reachable right now – is the add-on running?"
     }
   }
 }

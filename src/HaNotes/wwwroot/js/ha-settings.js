@@ -9,6 +9,12 @@ import { esc, toast, relTime } from './util.js';
 let data = null; // GET /api/ha-integration
 const TYPE_ICON = { shopping: 'cart', list: 'checklist', counter: 'tally', text: 'text' };
 
+/** Hinweis, wenn eine Einstellung in Home Assistant gepflegt wird (HA-Erweiterung verbunden). */
+export function inHaHint(step) {
+  return `<p class="sl-status">${icon('info', 14)} Wird in Home Assistant eingestellt:
+    <b>Einstellungen → Geräte &amp; Dienste → HaNotes → Konfigurieren → ${step}</b>.</p>`;
+}
+
 export async function loadHa() {
   if (!store.me?.isAdmin) { data = null; return; }
   try { data = await api('ha-integration'); } catch { data = null; }
@@ -16,6 +22,10 @@ export async function loadHa() {
 
 export function haBody() {
   if (!data) return '<p class="muted">Einstellungen konnten nicht geladen werden.</p>';
+  if (store.me?.haManaged) {
+    const shown = data.lists.filter(l => l.exposed).map(l => esc(l.title || 'Ohne Titel')).join(', ') || '–';
+    return `<p>Für Home Assistant freigegeben: ${shown}</p>${inHaHint('Freigaben')}`;
+  }
   const status = data.lastAccess
     ? `${icon('info', 14)} Home Assistant hat zuletzt ${esc(relTime(data.lastAccess))} abgefragt.`
     : '⚠ Die HA-Erweiterung „HaNotes“ hat sich noch nicht gemeldet (Einstellungen → Geräte & Dienste).';

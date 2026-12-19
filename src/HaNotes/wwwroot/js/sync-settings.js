@@ -2,6 +2,7 @@ import { api } from './api.js';
 import { store, loadAll } from './store.js';
 import { icon } from './icons.js';
 import { esc, toast, relTime } from './util.js';
+import { inHaHint } from './ha-settings.js';
 
 // Zahnrad → „Sync mit OpenTodo“ (nur Admins): Verbindung, Zeitplan, Einstellungen je Liste, Protokoll.
 // Jede Änderung an einer Liste wird sofort gespeichert. Das API-Token geht nur zum Server, nie zurück.
@@ -56,8 +57,13 @@ export function syncBody() {
   const runs = data.runs.map(r => `<li class="${r.ok ? '' : 'err'}"><b>${r.ok ? '✓' : '⚠'} ${esc(relTime(r.started))}</b>
       <span class="muted">(${esc(r.trigger)})</span> ${esc(r.summary)}${r.errors.length ? `<br><small>${r.errors.map(esc).join('<br>')}</small>` : ''}</li>`).join('');
   const status = ot ? `${icon('info', 14)} Verbunden mit OpenTodo ${esc(ot.version)}` : otError ? `⚠ ${esc(otError)}` : '';
-  return `<p class="muted">Überträgt ausgewählte Listen regelmäßig nach OpenTodo. Abhaken wird in beide Richtungen abgeglichen.</p>
-    <label class="sl-row"><span>Adresse</span><input id="syncUrl" type="url" value="${esc(data.url)}" placeholder="https://todo.example.com"></label>
+  const runBtn = `<button type="button" class="btn primary small" data-syncrun="" ${busy ? 'disabled' : ''}>${busy ? 'Läuft …' : 'Jetzt synchronisieren'}</button>`;
+  // Verbindung (Adresse, Token, Takt) wird in HA eingestellt, wenn die HA-Erweiterung verbunden ist
+  const connection = store.me?.haManaged
+    ? `<p>${data.url ? esc(data.url) : 'Keine Adresse'} · ${data.enabled ? `alle ${data.intervalHours === 1 ? 'Stunde' : data.intervalHours + ' Stunden'}` : 'automatisch aus'}</p>
+      ${inHaHint('OpenTodo')}
+      <div class="actions">${runBtn}</div>`
+    : `<label class="sl-row"><span>Adresse</span><input id="syncUrl" type="url" value="${esc(data.url)}" placeholder="https://todo.example.com"></label>
     <label class="sl-row"><span>API-Token</span><input id="syncToken" type="password" autocomplete="off"
       placeholder="${data.hasToken ? 'gespeichert – nur zum Ändern ausfüllen' : 'ot_… (Bereich „full“)'}"></label>
     <label class="sl-row"><span>Takt</span><select id="syncInterval">${INTERVALS.map(h => `<option value="${h}" ${h === data.intervalHours ? 'selected' : ''}>alle ${h === 1 ? 'Stunde' : h + ' Stunden'}</option>`).join('')}</select></label>
@@ -65,8 +71,10 @@ export function syncBody() {
     <div class="actions">
       <button type="button" class="btn small" data-synctest>Verbindung testen</button>
       <button type="button" class="btn small" data-syncsave>Speichern</button>
-      <button type="button" class="btn primary small" data-syncrun="" ${busy ? 'disabled' : ''}>${busy ? 'Läuft …' : 'Jetzt synchronisieren'}</button>
-    </div>
+      ${runBtn}
+    </div>`;
+  return `<p class="muted">Überträgt ausgewählte Listen regelmäßig nach OpenTodo. Abhaken wird in beide Richtungen abgeglichen.</p>
+    ${connection}
     ${status ? `<p class="sl-status">${status}</p>` : ''}
     <h4 class="sub">Listen</h4>
     ${data.lists.length ? data.lists.map(listBlock).join('') : '<p class="muted">Noch keine Listen.</p>'}

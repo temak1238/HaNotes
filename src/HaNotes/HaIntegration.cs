@@ -43,6 +43,28 @@ public sealed class HaIntegration(Db db)
 
     public string? LastAccess() => db.GetSetting(KLastAccess);
 
+    /// <summary>
+    /// Ist die HA-Erweiterung gerade verbunden (fragt alle 20 s ab)? Dann stellt man Familie, HA-Freigaben und die
+    /// OpenTodo-Verbindung in HA ein (Geräte &amp; Dienste → HaNotes → Konfigurieren) und die App zeigt nur einen Hinweis.
+    /// </summary>
+    public bool ManagedByHa() =>
+        DateTime.TryParse(LastAccess(), null, System.Globalization.DateTimeStyles.RoundtripKind, out var t)
+        && DateTime.UtcNow - t.ToUniversalTime() < TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// Notizen zur Auswahl in HA: nur geteilte (Familie/Personen) und bereits freigegebene – private Notizen
+    /// gehören nicht auf ein Dashboard, das andere sehen (und HA weiß beim Konfigurieren nicht, wer fragt).
+    /// </summary>
+    public List<(long Id, string Title, string Type)> ExposableNotes(NoteStore store)
+    {
+        var exposed = Exposed(store);
+        using var c = db.Open();
+        return Dapper.SqlMapper.Query<(long, string, string)>(c,
+                "SELECT id, title, type FROM notes WHERE visibility <> 'private' OR id IN @exposed ORDER BY title COLLATE NOCASE",
+                new { exposed })
+            .ToList();
+    }
+
     /// <summary>Zusätzlich zur Haupt-Einkaufsliste in HA sichtbare Listen.</summary>
     public List<long> ExtraLists() => JsonSerializer.Deserialize<List<long>>(db.GetSetting(KLists) ?? "[]") ?? [];
     public void SetExtraLists(IEnumerable<long> ids) => db.SetSetting(KLists, JsonSerializer.Serialize(ids.Distinct().ToList()));
@@ -55,6 +77,8 @@ public sealed class HaIntegration(Db db)
         ids.AddRange(ExtraLists());
         return ids.Distinct().Where(id => store.TypeOf(id) is not null).ToList();
     }
+
+    public long? MainShopping() => long.TryParse(db.GetSetting("main_shopping"), out var m) ? m : null;
 
     /// <summary>Freigegebene Listen (mit Einträgen).</summary>
     public List<long> ExposedLists(NoteStore store) => Exposed(store).Where(id => NoteTypes.HasItems(store.TypeOf(id))).ToList();
@@ -170,6 +194,56 @@ public static class HaIntegrationApi
                             .Select(g => new { g.Id, g.Name, g.Icon }),
                     }),
             });
+        });
+
+        // ---- Einstellungen aus HA (Geräte & Dienste → HaNotes → Konfigurieren; nur HA-Admins sehen das) ----
+        api.MapGet("/integration/settings", async (HaIntegration ha, NoteStore store, FamilyService family, HaNotes.Sync.SyncStore sync) =>
+        {
+            family.InvalidateCache();
+            var accounts = await family.AccountsAsync();
+            var cfg = sync.Config();
+            return Results.Ok(new
+            {
+                family = new { configured = family.ConfiguredIds(), accounts = accounts.Where(a => a.Active).Select(a => new { a.Id, a.Name, a.Admin }) },
+                exposed = new
+                {
+                    main = ha.MainShopping(),
+                    extra = ha.ExtraLists(),
+                    notes = ha.ExposableNotes(store).Select(n => new { id = n.Id, title = n.Title, type = n.Type }),
+                },
+                opentodo = new { url = cfg.Url, hasToken = cfg.Token.Length > 0, intervalHours = cfg.IntervalHours, enabled = cfg.Enabled },
+            });
+        });
+
+        api.MapPut("/integration/settings/family", (FamilyService family, LiveHub hub, FamilyInput input) =>
+        {
+            family.SetConfiguredIds(input.UserIds);
+            hub.FamilyChanged();
+            return Results.NoContent();
+        });
+
+        api.MapPut("/integration/settings/exposed", (HaIntegration ha, NoteStore store, HaListsInput input) =>
+        {
+            var allowed = ha.ExposableNotes(store).Select(n => n.Id).ToHashSet();
+            ha.SetExtraLists(input.NoteIds.Where(allowed.Contains));
+            return Results.NoContent();
+        });
+
+        // Speichern und gleich prüfen; Fehler als Code für das HA-Formular (cannot_connect / invalid_auth / invalid_url)
+        api.MapPut("/integration/settings/opentodo", async (HaNotes.Sync.SyncStore sync, HaNotes.Sync.OpenTodoClient ot, HaNotes.Sync.SyncConfigInput input, CancellationToken ct) =>
+        {
+            var url = input.Url?.Trim() ?? "";
+            if (url.Length > 0 && !(Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme is "http" or "https"))
+                return Results.BadRequest(new { error = "invalid_url" });
+            if (input.IntervalHours is < 1 or > 24) return Results.BadRequest(new { error = "invalid_interval" });
+            sync.SetConfig(url, input.Token, input.IntervalHours, input.Enabled, null);
+            var cfg = sync.Config();
+            if (cfg.Url.Length == 0 || cfg.Token.Length == 0) return Results.Ok(new { version = (string?)null });
+            try { return Results.Ok(new { version = await ot.VersionAsync(cfg.Connection, ct) }); }
+            catch (HaNotes.Sync.OpenTodoException e) when (e.Status is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
+            { return Results.BadRequest(new { error = "invalid_auth" }); }
+            catch (Exception e) when (e is HaNotes.Sync.OpenTodoException or HttpRequestException or TaskCanceledException)
+            { return Results.BadRequest(new { error = "cannot_connect", message = e.Message }); }
         });
 
         // Teilen-Menü der HA-App (Ereignis mobile_app.share): neue private Notiz für die Person, die geteilt hat

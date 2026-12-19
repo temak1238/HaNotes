@@ -39,7 +39,7 @@ public static class Api
         api.MapAttachmentApi();
         api.MapHaIntegrationApi();
 
-        api.MapGet("/me", async (HttpContext ctx, FamilyService family, MainShopping main) =>
+        api.MapGet("/me", async (HttpContext ctx, FamilyService family, MainShopping main, HaIntegration ha) =>
         {
             var u = IngressAuth.User(ctx);
             return Results.Ok(new
@@ -50,6 +50,8 @@ public static class Api
                 mainShoppingId = main.IdFor(await ViewerAsync(ctx, family)),
                 dev = opt.DevUser is not null,
                 version = opt.Version,
+                // Familie, HA-Freigaben und OpenTodo-Verbindung werden dann in HA eingestellt
+                haManaged = ha.ManagedByHa(),
             });
         });
 

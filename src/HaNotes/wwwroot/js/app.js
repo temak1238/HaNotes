@@ -108,7 +108,10 @@ function render() {
   const me = store.me;
   const banner = $('#banner');
   banner.hidden = !(me.isAdmin && !me.familyConfigured);
-  banner.innerHTML = `<span>Lege fest, wer zur Familie gehört – sonst zählen auch technische HA-Konten dazu.</span>
+  banner.innerHTML = me.haManaged
+    ? `<span>Lege fest, wer zur Familie gehört – sonst zählen auch technische HA-Konten dazu.
+        In Home Assistant: <b>Einstellungen → Geräte &amp; Dienste → HaNotes → Konfigurieren → Familie</b>.</span>`
+    : `<span>Lege fest, wer zur Familie gehört – sonst zählen auch technische HA-Konten dazu.</span>
     <button class="btn primary" data-family>Familie festlegen</button>`;
   $('#footer').textContent = `Angemeldet als ${me.displayName} · HaNotes ${me.version}${me.dev ? ' · Entwicklungsmodus' : ''}`;
 }

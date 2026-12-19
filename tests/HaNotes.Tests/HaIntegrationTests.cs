@@ -114,6 +114,44 @@ public class HaIntegrationTests : IDisposable
     }
 
     [Fact]
+    public async Task Einstellungen_aus_HA_Familie_Freigaben_OpenTodo()
+    {
+        var admin = _app.Client(Anna, admin: true);
+        var shared = await admin.CreateAsync(new { type = "list", title = "Filme", visibility = "family" });
+        var privat = await admin.CreateAsync(new { type = "text", title = "Tagebuch" });
+        var c = Integration();
+
+        var s = JsonDocument.Parse(await c.GetStringAsync("api/integration/settings")).RootElement;
+        var notes = s.GetProperty("exposed").GetProperty("notes").EnumerateArray().Select(n => n.GetProperty("id").GetInt64()).ToList();
+        Assert.Contains(shared.Id, notes);
+        Assert.DoesNotContain(privat.Id, notes); // private Notizen stehen in HA nicht zur Auswahl
+        Assert.Equal(JsonValueKind.Null, s.GetProperty("family").GetProperty("configured").ValueKind);
+        Assert.False(s.GetProperty("opentodo").GetProperty("hasToken").GetBoolean());
+
+        // Freigaben: private Notiz wird ignoriert
+        (await c.PutAsJsonAsync("api/integration/settings/exposed", new { noteIds = new[] { shared.Id, privat.Id } })).EnsureSuccessStatusCode();
+        var ids = (await Lists(c)).GetProperty("lists").EnumerateArray().Select(l => l.GetProperty("id").GetInt64()).ToList();
+        Assert.Equal([shared.Id], ids);
+
+        // Familie festlegen
+        (await c.PutAsJsonAsync("api/integration/settings/family", new { userIds = new[] { Anna, Ben } })).EnsureSuccessStatusCode();
+        s = JsonDocument.Parse(await c.GetStringAsync("api/integration/settings")).RootElement;
+        Assert.Equal([Anna, Ben], s.GetProperty("family").GetProperty("configured").EnumerateArray().Select(x => x.GetString()));
+
+        // OpenTodo: ungültige Adresse → Fehlercode fürs HA-Formular; ohne Token nur speichern
+        var bad = await c.PutAsJsonAsync("api/integration/settings/opentodo", new { url = "ftp://x", intervalHours = 2, enabled = true });
+        Assert.Contains("invalid_url", await bad.Content.ReadAsStringAsync());
+        (await c.PutAsJsonAsync("api/integration/settings/opentodo", new { url = "https://todo.example.com", intervalHours = 6, enabled = false })).EnsureSuccessStatusCode();
+        s = JsonDocument.Parse(await c.GetStringAsync("api/integration/settings")).RootElement;
+        Assert.Equal(6, s.GetProperty("opentodo").GetProperty("intervalHours").GetInt32());
+
+        // App merkt, dass HA verbunden ist
+        Assert.True(JsonDocument.Parse(await admin.GetStringAsync("api/me")).RootElement.GetProperty("haManaged").GetBoolean());
+        // ohne Token kein Zugriff
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _app.Factory.CreateClient().GetAsync("api/integration/settings")).StatusCode);
+    }
+
+    [Fact]
     public async Task Weitere_Listen_nur_wenn_freigeschaltet()
     {
         var admin = _app.Client(Anna, admin: true);

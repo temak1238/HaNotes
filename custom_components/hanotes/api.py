@@ -4,11 +4,17 @@ from __future__ import annotations
 
 from typing import Any
 
+import json as jsonlib
+
 import aiohttp
 
 
 class HaNotesError(Exception):
-    """Add-on nicht erreichbar oder Anfrage abgelehnt."""
+    """Add-on nicht erreichbar oder Anfrage abgelehnt. `code`: Fehlercode des Add-ons (z. B. invalid_auth), sonst None."""
+
+    def __init__(self, message: str, code: str | None = None) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 class HaNotesAuthError(HaNotesError):
@@ -31,7 +37,14 @@ class HaNotesApi:
                 if resp.status == 401:
                     raise HaNotesAuthError("Token abgelehnt")
                 if resp.status >= 400:
-                    raise HaNotesError(f"HTTP {resp.status}: {await resp.text()}")
+                    text = await resp.text()
+                    code = None
+                    try:
+                        body = jsonlib.loads(text)
+                        code = body.get("error") if isinstance(body, dict) else None
+                    except ValueError:
+                        pass
+                    raise HaNotesError(f"HTTP {resp.status}: {text}", code)
                 if resp.status == 204:
                     return None
                 return await resp.json()
@@ -66,3 +79,25 @@ class HaNotesApi:
     async def count(self, note_id: int, counter_id: int, delta: int) -> dict[str, Any]:
         """Zähler einer Zähler-Notiz ändern (+1/−1 …)."""
         return await self._request("POST", f"/lists/{note_id}/counters/{counter_id}/count", {"delta": delta})
+
+
+    # ---- Einstellungen (Konfigurieren in HA) ----
+
+    async def settings(self) -> dict[str, Any]:
+        """Familie, freigegebene Notizen und OpenTodo-Verbindung."""
+        return await self._request("GET", "/settings")
+
+    async def set_family(self, user_ids: list[str] | None) -> None:
+        """Familienmitglieder festlegen; None = alle aktiven HA-Benutzer."""
+        await self._request("PUT", "/settings/family", {"userIds": user_ids})
+
+    async def set_exposed(self, note_ids: list[int]) -> None:
+        """Zusätzlich zur Einkaufsliste in HA sichtbare Notizen."""
+        await self._request("PUT", "/settings/exposed", {"noteIds": note_ids})
+
+    async def set_opentodo(self, url: str, token: str | None, interval_hours: int, enabled: bool) -> dict[str, Any]:
+        """Verbindung speichern und prüfen; Fehler als HaNotesError mit code (invalid_url, invalid_auth, cannot_connect)."""
+        return await self._request(
+            "PUT", "/settings/opentodo",
+            {"url": url, "token": token or None, "intervalHours": interval_hours, "enabled": enabled},
+        )

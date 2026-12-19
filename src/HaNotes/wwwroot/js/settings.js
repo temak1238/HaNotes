@@ -3,7 +3,7 @@ import { store, loadAll, loadCategories, onChange } from './store.js';
 import { icon } from './icons.js';
 import { $, esc, toast } from './util.js';
 import { loadSync, syncBody, wireSync } from './sync-settings.js';
-import { loadHa, haBody, wireHa } from './ha-settings.js';
+import { loadHa, haBody, wireHa, inHaHint } from './ha-settings.js';
 
 // Zahnrad-Menü für alle: aufklappbare Abschnitte Familie · Einkaufslisten (Ladenbereiche) · Eigene Gruppierungen · Info.
 // Jede Änderung geht sofort an den Server; andere Geräte bekommen sie über den Live-Abgleich.
@@ -54,6 +54,10 @@ function groupEditor(set) {
 }
 
 function familyBody() {
+  if (store.me.isAdmin && store.me.haManaged) {
+    const names = store.users.map(u => esc(u.name)).join(', ') || '–';
+    return `<p>${names}</p>${inHaHint('Familie')}`;
+  }
   if (!store.me.isAdmin || !family) {
     const names = store.users.map(u => esc(u.name)).join(', ') || '–';
     return `<p>${names}</p><p class="muted">Nur Home-Assistant-Admins können festlegen, wer zur Familie gehört.</p>`;
