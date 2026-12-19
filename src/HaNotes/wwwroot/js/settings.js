@@ -121,7 +121,10 @@ function render() {
     <div class="scroll">
       ${sec('family', 'people', 'Familie', familyBody())}
       ${shop ? sec('shop', 'cart', 'Einkaufslisten · Ladenbereiche',
-        mainListBody() + `<h4 class="sub">Ladenbereiche</h4><p class="muted">Reihenfolge = Weg durch euren Laden. Gilt für alle Einkaufslisten.</p>${groupEditor(shop)}`) : ''}
+        `<label class="opt"><input type="checkbox" id="prefShopAreas" ${store.me.prefs?.shopAreas !== false ? 'checked' : ''}>
+          <span>Einkaufsliste nach Ladenbereichen sortieren<small>Nur für dich. Aus: einfache Liste wie in Keep –
+          selbst sortieren und einrücken. Die anderen sehen die Liste weiter so, wie sie es eingestellt haben.</small></span></label>`
+        + mainListBody() + `<h4 class="sub">Ladenbereiche</h4><p class="muted">Reihenfolge = Weg durch euren Laden. Gilt für alle Einkaufslisten.</p>${groupEditor(shop)}`) : ''}
       ${sec('custom', 'layers', 'Eigene Gruppierungen', customBody)}
       ${store.me.isAdmin ? sec('voice', 'mic', 'Home Assistant · Sprache & Dashboard', haBody()) : ''}
       ${store.me.isAdmin ? sec('sync', 'convert', 'Sync mit OpenTodo', syncBody()) : ''}
@@ -173,6 +176,10 @@ dlg.addEventListener('toggle', e => {
 
 dlg.addEventListener('change', e => {
   const t = e.target;
+  if (t.id === 'prefShopAreas') return run(async () => {
+    await api('me/prefs', { method: 'PUT', body: { shopAreas: t.checked } });
+    await loadAll(); // store.me.prefs neu → Editor und Kacheln zeichnen sich neu
+  });
   if (t.name === 'mainlist') return run(async () => { await api('shopping/main', { method: 'PUT', body: { noteId: Number(t.value) } }); await loadAll(); });
   const g = t.closest('[data-group]');
   if (g && t.matches('.g-name, .g-icon'))

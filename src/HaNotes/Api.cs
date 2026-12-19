@@ -11,6 +11,7 @@ public record CountInput(int Delta);
 public record OrderInput(List<long> ItemIds, List<long?>? ParentIds);
 public record FamilyInput(List<string>? UserIds);
 public record MainShoppingInput(long NoteId);
+public record PrefsInput(bool? ShopAreas);
 
 public static class Api
 {
@@ -39,7 +40,14 @@ public static class Api
         api.MapAttachmentApi();
         api.MapHaIntegrationApi();
 
-        api.MapGet("/me", async (HttpContext ctx, FamilyService family, MainShopping main, HaIntegration ha) =>
+        api.MapPut("/me/prefs", (HttpContext ctx, Db db, PrefsInput input) =>
+        {
+            var u = IngressAuth.User(ctx);
+            if (input.ShopAreas is { } areas) db.SetSetting($"pref:{u.Id}:shop_areas", areas ? "1" : "0");
+            return Results.NoContent();
+        });
+
+        api.MapGet("/me", async (HttpContext ctx, FamilyService family, MainShopping main, HaIntegration ha, Db db) =>
         {
             var u = IngressAuth.User(ctx);
             return Results.Ok(new
@@ -52,6 +60,8 @@ public static class Api
                 version = opt.Version,
                 // Familie, HA-Freigaben und OpenTodo-Verbindung werden dann in HA eingestellt
                 haManaged = ha.ManagedByHa(),
+                // Persönliche Ansicht: Einkaufsliste nach Ladenbereichen (Standard) oder als einfache Liste
+                prefs = new { shopAreas = db.GetSetting($"pref:{u.Id}:shop_areas") != "0" },
             });
         });
 

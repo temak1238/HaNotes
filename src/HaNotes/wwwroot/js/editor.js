@@ -24,6 +24,9 @@ let sugg = { list: [], visible: false };
 let history = null;        // geladener Zählerverlauf (nur bei geöffnetem Verlauf)
 
 const note = () => cur && (cur.id ? store.notes.get(cur.id) : cur.draft);
+// Einkaufsliste ohne Ladenbereiche (persönliche Einstellung): verhält sich wie eine normale Liste (Ziehen, Einrücken)
+const flatShop = n => n?.type === 'shopping' && store.me?.prefs?.shopAreas === false;
+const treeList = n => n?.type === 'list' || flatShop(n);
 const isEmpty = n => !n.title.trim() && !n.body.trim() && !n.items.length && !n.counters.length && !n.attachments?.length;
 
 export async function openEditor(existing, type = 'text', labels = [], { groupSetId = null } = {}) {
@@ -120,12 +123,13 @@ const reloadHistory = debounce(() => loadHistory(), 400);
 
 // ---------- Darstellung ----------
 
-function itemRow(i, kind, { child = false, drag = !i.done, grouped = false } = {}) {
-  const handle = kind === 'list' && drag
+function itemRow(i, kind, { child = false, drag = !i.done, grouped = false, flat = false } = {}) {
+  const tree = kind === 'list' || flat;
+  const handle = tree && drag
     ? `<span class="handle" title="Ziehen: verschieben · nach rechts: Unterpunkt · nach links: herausholen">${icon('handle', 18)}</span>`
-    : kind === 'list' ? `<span class="handle" style="visibility:hidden">${icon('handle', 18)}</span>` : '';
+    : tree ? `<span class="handle" style="visibility:hidden">${icon('handle', 18)}</span>` : '';
   const shop = kind === 'shopping';
-  const cat = (shop || grouped) && !i.done && !child
+  const cat = ((shop && !flat) || grouped) && !i.done && !child
     ? `<button type="button" class="cat-btn" data-cat="${i.id}" title="Gruppe: ${esc(catName(i.categoryId))}">${i.categoryId && catIcon(i.categoryId) ? esc(catIcon(i.categoryId)) : icon('layers', 16)}</button>` : '';
   const q = shop ? shownQty(i) : 1;
   const qty = !shop ? ''
@@ -151,14 +155,19 @@ function suggestHtml() {
 function listBody(n) {
   const shop = n.type === 'shopping';
   let openHtml, doneHtml, doneCount;
-  const set = noteSet(n);
+  const set = flatShop(n) ? null : noteSet(n);
   const title = id => id !== null ? esc(catLabel(id)) : (shop ? 'Ohne Bereich' : 'Ohne Gruppe');
-  if (shop) {
+  if (shop && set) {
     const open = n.items.filter(i => !i.done), done = n.items.filter(i => i.done);
+    // Unterpunkte (aus der Ansicht ohne Bereiche) stehen unter ihrem Oberpunkt, im Bereich des Oberpunkts
+    const kids = new Map();
+    for (const i of open) if (i.parentId != null) kids.set(i.parentId, [...(kids.get(i.parentId) ?? []), i]);
+    const roots = open.filter(i => i.parentId == null || !open.some(p => p.id === i.parentId));
+    const withKids = i => itemRow(i, 'shopping') + (kids.get(i.id) ?? []).map(ch => itemRow(ch, 'shopping', { child: true })).join('');
     // Alle Ladenbereiche zeigen – auch leere –, jeder mit eigener Eingabezeile (Artikel direkt ins „Kühlregal“)
-    const grouped = new Map(groupByCategory(open, set).map(g => [g.categoryId, g.items]));
+    const grouped = new Map(groupByCategory(roots, set).map(g => [g.categoryId, g.items]));
     const block = catId => `<h4 class="cat-title">${title(catId)}</h4>
-        <ul class="open">${(grouped.get(catId) ?? []).map(i => itemRow(i, 'shopping')).join('')}</ul>
+        <ul class="open">${(grouped.get(catId) ?? []).map(withKids).join('')}</ul>
         <div class="add-row group-add">＋ <input class="add-in-group" data-addcat="${catId ?? 0}" placeholder="In ${esc(catId === null ? 'Ohne Bereich' : catName(catId))} eintragen" maxlength="2000" enterkeyhint="enter"></div>`;
     openHtml = (set?.groups ?? []).map(g => block(g.id)).join('') + (grouped.has(null) ? block(null) : '');
     doneHtml = done.map(i => itemRow(i, 'shopping')).join('');
@@ -167,8 +176,9 @@ function listBody(n) {
     // Oberpunkte mit ihren Unterpunkten; ein Block wandert erst ins „Erledigt“, wenn der Oberpunkt abgehakt ist.
     // Mit Gruppierung: Blöcke unter Gruppen-Überschriften (Gruppe gilt für den Oberpunkt).
     const nodes = buildTree(n.items);
-    const rows = list => list.flatMap(x => [itemRow(x.item, 'list', { grouped: !!set }),
-      ...x.children.map(ch => itemRow(ch, 'list', { child: true, drag: !x.item.done }))]).join('');
+    const kind = shop ? 'shopping' : 'list'; // shop hier = Einkaufsliste ohne Ladenbereiche
+    const rows = list => list.flatMap(x => [itemRow(x.item, kind, { grouped: !!set, flat: shop }),
+      ...x.children.map(ch => itemRow(ch, kind, { child: true, drag: !x.item.done, flat: shop }))]).join('');
     const openNodes = nodes.filter(x => !x.item.done), doneNodes = nodes.filter(x => x.item.done);
     if (set) {
       const byRoot = new Map(openNodes.map(x => [x.item.id, x]));
@@ -384,7 +394,7 @@ dlg.addEventListener('change', async e => {
 
 dlg.addEventListener('keydown', async e => {
   const t = e.target;
-  if (e.key === 'Tab' && t.matches('ul.open li.item input.text') && note()?.type === 'list') {
+  if (e.key === 'Tab' && t.matches('ul.open li.item input.text') && treeList(note())) {
     e.preventDefault();
     const li = t.closest('li.item');
     const text = t.value.trim();
@@ -588,7 +598,7 @@ async function deleteItem(itemId) {
 async function indent(li, outdent) {
   const n = note();
   const item = n.items.find(i => i.id === Number(li.dataset.item));
-  if (!item || n.type !== 'list') return;
+  if (!item || !treeList(n)) return;
   if (outdent) {
     if (item.parentId == null) return;
     return applyStructure(structureFromDom(li, false));
@@ -655,7 +665,7 @@ dlg.addEventListener('pointerdown', e => {
 dlg.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pointer) return;
   const dx = e.clientX - drag.startX;
-  const canIndent = drag.children.length === 0 && note()?.type === 'list';
+  const canIndent = drag.children.length === 0 && treeList(note());
   if (dx > INDENT_PX && canIndent) drag.li.classList.add('child');
   else if (dx < -INDENT_PX) drag.li.classList.remove('child');
   else if (Math.abs(dx) <= INDENT_PX) drag.li.classList.toggle('child', drag.wasChild);

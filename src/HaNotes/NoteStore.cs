@@ -697,8 +697,9 @@ public sealed class NoteStore(Db db)
         if (parentIds is not null)
         {
             if (parentIds.Count != itemIds.Count) return "Struktur passt nicht zur Reihenfolge.";
-            if (c.ExecuteScalar<string>("SELECT type FROM notes WHERE id = @id", new { id }, tx) != NoteTypes.List && parentIds.Any(p => p is not null))
-                return "Unterpunkte gibt es nur in normalen Listen.";
+            // Einkaufsliste: Unterpunkte für die Ansicht ohne Ladenbereiche (persönliche Einstellung)
+            if (!NoteTypes.HasItems(c.ExecuteScalar<string>("SELECT type FROM notes WHERE id = @id", new { id }, tx)) && parentIds.Any(p => p is not null))
+                return "Unterpunkte gibt es nur in Listen.";
             var ids = TreeRows(c, tx, id).Select(r => r.Id).ToHashSet();
             var seenRoots = new HashSet<long>();
             var parentOf = new Dictionary<long, long?>();

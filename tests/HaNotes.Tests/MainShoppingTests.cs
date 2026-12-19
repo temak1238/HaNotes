@@ -5,6 +5,33 @@ using static HaNotes.Tests.TestApp;
 
 namespace HaNotes.Tests;
 
+/// <summary>Persönliche Ansicht der Einkaufsliste: nach Ladenbereichen oder als einfache Liste mit Unterpunkten.</summary>
+public class ShoppingViewTests : IDisposable
+{
+    private readonly TestApp _app = new();
+    public void Dispose() => _app.Dispose();
+
+    [Fact]
+    public async Task Ansicht_ohne_Ladenbereiche_ist_persoenlich_und_erlaubt_Unterpunkte()
+    {
+        var anna = _app.Client(Anna);
+        var me = JsonDocument.Parse(await anna.GetStringAsync("api/me")).RootElement;
+        Assert.True(me.GetProperty("prefs").GetProperty("shopAreas").GetBoolean()); // Standard: nach Bereichen
+
+        (await anna.PutAsJsonAsync("api/me/prefs", new { shopAreas = false })).EnsureSuccessStatusCode();
+        Assert.False(JsonDocument.Parse(await anna.GetStringAsync("api/me")).RootElement.GetProperty("prefs").GetProperty("shopAreas").GetBoolean());
+        Assert.True(JsonDocument.Parse(await _app.Client(Ben).GetStringAsync("api/me")).RootElement.GetProperty("prefs").GetProperty("shopAreas").GetBoolean());
+
+        // Unterpunkt in der Einkaufsliste: „Kuchen“ → „Mehl“ eingerückt
+        var list = (await (await anna.PostAsync("api/shopping/main", null)).Content.ReadFromJsonAsync<NoteDto>())!;
+        var kuchen = (await (await anna.PostAsJsonAsync($"api/notes/{list.Id}/items", new { text = "Kuchen" })).Content.ReadFromJsonAsync<ItemDto>())!;
+        var mehl = (await (await anna.PostAsJsonAsync($"api/notes/{list.Id}/items", new { text = "Mehl" })).Content.ReadFromJsonAsync<ItemDto>())!;
+        (await anna.PutAsJsonAsync($"api/notes/{list.Id}/items/order", new { itemIds = new[] { kuchen.Id, mehl.Id }, parentIds = new long?[] { null, kuchen.Id } })).EnsureSuccessStatusCode();
+        var items = (await anna.GetFromJsonAsync<NoteDto>($"api/notes/{list.Id}"))!.Items;
+        Assert.Equal(kuchen.Id, items.Single(i => i.Id == mehl.Id).ParentId);
+    }
+}
+
 /// <summary>Eine Haupt-Einkaufsliste für die Familie (🛒-Knopf, später Sprachbefehle).</summary>
 public class MainShoppingTests : IDisposable
 {

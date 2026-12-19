@@ -130,6 +130,51 @@ public sealed class UiTests : IAsyncLifetime
         Assert.Empty(errors);
     }
 
+    [Fact]
+    public async Task Einkaufsliste_ohne_Ladenbereiche_wie_Keep()
+    {
+        var (p, errors) = await OpenAs("u-anna", "anna", "Anna", admin: true, new() { Width = 390, Height = 800 });
+        await p.ClickAsync("#newShopping");
+        var add = p.Locator("#editor .add-row input:not(.add-in-group)");
+        foreach (var item in new[] { "Kuchen", "Mehl" }) { await add.FillAsync(item); await add.PressAsync("Enter"); }
+        await Assertions.Expect(p.Locator("#editor li.item")).ToHaveCountAsync(2);
+        await Assertions.Expect(p.Locator("#editor .cat-title").First).ToBeVisibleAsync(); // Standard: Bereiche
+        await p.ClickAsync("#editor [data-act=close]");
+
+        // Persönlich abschalten
+        await p.ClickAsync("#settingsBtn");
+        await p.Locator("#settings [data-sec=shop]").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await p.EvalOnSelectorAsync("#settings [data-sec=shop]", "d => d.open = true");
+        await p.Locator("#prefShopAreas").UncheckAsync();
+        await p.WaitForTimeoutAsync(500);
+        await p.ClickAsync("#settings [data-close]");
+
+        await p.Locator(".card", new() { HasText = "Einkaufsliste" }).ClickAsync();
+        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveCountAsync(0); // keine Bereiche
+        await Assertions.Expect(p.Locator("#editor li.item .handle").First).ToBeVisibleAsync(); // Ziehen möglich
+        // Eingabezeile wie in Keep unter der Liste
+        Assert.True(await p.EvaluateAsync<bool>("() => { const ul = document.querySelector('#editor ul.open'), row = document.querySelector('#editor .add-row'); return !!(ul.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING); }"));
+
+        // „Mehl“ unter „Kuchen“ einrücken (Tab)
+        await p.Locator("#editor li.item", new() { Has = p.Locator("input[value='Mehl']") }).Locator("input.text").FocusAsync();
+        await p.Keyboard.PressAsync("Tab");
+        await Assertions.Expect(p.Locator("#editor li.item.child", new() { Has = p.Locator("input[value='Mehl']") })).ToHaveCountAsync(1);
+        await p.ClickAsync("#editor [data-act=close]");
+
+        // Wieder mit Bereichen: Mehl steht als Unterpunkt unter Kuchen
+        await p.ClickAsync("#settingsBtn");
+        await p.Locator("#settings [data-sec=shop]").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await p.EvalOnSelectorAsync("#settings [data-sec=shop]", "d => d.open = true");
+        await p.Locator("#prefShopAreas").CheckAsync();
+        await p.WaitForTimeoutAsync(500);
+        await p.ClickAsync("#settings [data-close]");
+        await p.Locator(".card", new() { HasText = "Einkaufsliste" }).ClickAsync();
+        await Assertions.Expect(p.Locator("#editor .cat-title").First).ToBeVisibleAsync();
+        await Assertions.Expect(p.Locator("#editor li.item.child", new() { Has = p.Locator("input[value='Mehl']") })).ToHaveCountAsync(1);
+        Assert.Equal(["Kuchen", "Mehl"], await ItemTexts(p));
+        Assert.Empty(errors);
+    }
+
     private static Task<string[]> ItemTexts(IPage p) =>
         p.Locator("#editor ul.open li.item input.text").EvaluateAllAsync<string[]>("els => els.map(e => e.value)");
 

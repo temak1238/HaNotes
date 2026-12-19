@@ -51,10 +51,15 @@ function card(n) {
     const shop = n.type === 'shopping';
     // Normale Liste: offene Oberpunkte mit ihren offenen Unterpunkten (eingerückt)
     // Gruppierte Liste: Oberpunkte in Gruppen-Reihenfolge
-    const set = noteSet(n);
+    // Einkaufsliste ohne Ladenbereiche (persönliche Einstellung) wird wie eine normale Liste gezeigt
+    const flat = shop && store.me?.prefs?.shopAreas === false;
+    const set = flat ? null : noteSet(n);
     let open;
-    if (shop) open = sortForShop(n.items.filter(i => !i.done), set);
-    else {
+    if (shop && !flat) {
+      const items = n.items.filter(i => !i.done);
+      const roots = items.filter(i => i.parentId == null || !items.some(p => p.id === i.parentId));
+      open = sortForShop(roots, set).flatMap(r => [r, ...items.filter(c => c.parentId === r.id)]);
+    } else {
       const nodes = buildTree(n.items).filter(x => !x.item.done);
       const byRoot = new Map(nodes.map(x => [x.item.id, x]));
       const roots = set ? sortForShop(nodes.map(x => x.item), set) : nodes.map(x => x.item);
@@ -62,7 +67,7 @@ function card(n) {
     }
     const done = n.items.filter(i => i.done).length;
     content = `<ul class="items">${open.slice(0, 10).map(i =>
-      `<li class="${!shop && i.parentId != null ? 'child' : ''}"><button class="chk" data-check="${i.id}" title="Abhaken" aria-label="Abhaken"></button><span>${shop && shownQty(i) > 1 ? `<b class="q">${shownQty(i)}×</b> ` : ''}${esc(i.text)}</span>${set && i.categoryId && catIcon(i.categoryId) ? `<span class="ci" title="${esc(catName(i.categoryId))}">${esc(catIcon(i.categoryId))}</span>` : ''}</li>`).join('')}</ul>`;
+      `<li class="${i.parentId != null ? 'child' : ''}"><button class="chk" data-check="${i.id}" title="Abhaken" aria-label="Abhaken"></button><span>${shop && shownQty(i) > 1 ? `<b class="q">${shownQty(i)}×</b> ` : ''}${esc(i.text)}</span>${set && i.categoryId && catIcon(i.categoryId) ? `<span class="ci" title="${esc(catName(i.categoryId))}">${esc(catIcon(i.categoryId))}</span>` : ''}</li>`).join('')}</ul>`;
     const more = [];
     if (open.length > 10) more.push(`+ ${open.length - 10} weitere`);
     if (done) more.push(`${done} ${shop ? 'im Wagen' : 'erledigt'}`);

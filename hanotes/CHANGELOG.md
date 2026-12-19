@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.7
+
+- Neu im Zahnrad → Einkaufslisten: „Einkaufsliste nach Ladenbereichen sortieren“ – persönlich, Standard an.
+  Aus: einfache Liste wie in Keep (selbst sortieren per Ziehen, einrücken mit Tab oder nach rechts ziehen),
+  Mengen, Vorschläge und Duplikatschutz bleiben. Wer die Bereiche an hat, sieht Unterpunkte unter ihrem Oberpunkt.
+
 ## 0.9.6
 
 - Einkaufsliste und gruppierte Listen: Die allgemeine Zeile „Artikel hinzufügen“ (mit Vorschlägen) steht oben
