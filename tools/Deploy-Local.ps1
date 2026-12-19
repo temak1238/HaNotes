@@ -13,7 +13,9 @@ param(
     [string]$User = 'root',
     [string]$Key = 'D:\Claude\Auth\hanotes-ha-ssh',
     # Nur in Ausnahmefällen: ohne vorherigen Testlauf einspielen
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    # Auch einspielen, wenn auf dem HA die veröffentlichte Version (aus dem GitHub-Repo) läuft
+    [switch]$Force
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -21,6 +23,14 @@ $addon = Join-Path $root 'hanotes'
 $appOut = Join-Path $addon 'app'
 # Windows-OpenSSH: ohne AES-GCM kommt „Corrupted MAC on input“.
 $sshOpts = @('-i', $Key, '-c', 'aes256-gcm@openssh.com', '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes')
+
+# Seit 0.9.1 läuft auf dem Haupt-HA die veröffentlichte Version (Repo-Add-on, Updates per Tag/Release).
+# Ein lokales Add-on hätte eigene, getrennte Daten und würde die HA-Erweiterung aus dem Marketplace überschreiben.
+$published = ssh @sshOpts "${User}@${HaHost}" "ha store --raw-json | jq -r '.data.addons[]? // .data.apps[]? | select(.installed and (.slug|endswith(""_hanotes"")) and .repository != ""local"") | .slug'"
+if ($published -and -not $Force) {
+    throw "Auf $HaHost ist die veröffentlichte Version installiert ($published). Releases gehen per Tag v<Version> über GitHub; " +
+          'lokal nur mit -Force einspielen (getrennte Daten, überschreibt die Marketplace-Integration).'
+}
 
 $csproj = [xml](Get-Content (Join-Path $root 'src\HaNotes\HaNotes.csproj') -Raw)
 $projVersion = ($csproj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
