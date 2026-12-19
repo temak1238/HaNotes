@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.8
+
+- Einkaufsliste wählt ihre Gruppierung selbst (Knopf „Gruppieren nach …“ im Editor): Ladenbereiche oder eine
+  eigene wie „Läden“. Bei eigenen Gruppierungen lernt HaNotes die Zuordnung (Milch einmal zu Aldi → immer Aldi)
+- Griffe zum Sortieren auch in der gruppierten Einkaufsliste: innerhalb einer Gruppe, in eine andere Gruppe ziehen
+  und einrücken
+
 ## 0.9.7
 
 - Neu im Zahnrad → Einkaufslisten: „Einkaufsliste nach Ladenbereichen sortieren“ – persönlich, Standard an.

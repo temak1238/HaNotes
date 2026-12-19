@@ -26,7 +26,8 @@ let history = null;        // geladener Zählerverlauf (nur bei geöffnetem Verl
 const note = () => cur && (cur.id ? store.notes.get(cur.id) : cur.draft);
 // Einkaufsliste ohne Ladenbereiche (persönliche Einstellung): verhält sich wie eine normale Liste (Ziehen, Einrücken)
 const flatShop = n => n?.type === 'shopping' && store.me?.prefs?.shopAreas === false;
-const treeList = n => n?.type === 'list' || flatShop(n);
+// Ziehen und Einrücken: normale Listen und Einkaufslisten (mit und ohne Gruppen)
+const treeList = n => n?.type === 'list' || n?.type === 'shopping';
 const isEmpty = n => !n.title.trim() && !n.body.trim() && !n.items.length && !n.counters.length && !n.attachments?.length;
 
 export async function openEditor(existing, type = 'text', labels = [], { groupSetId = null } = {}) {
@@ -123,8 +124,8 @@ const reloadHistory = debounce(() => loadHistory(), 400);
 
 // ---------- Darstellung ----------
 
-function itemRow(i, kind, { child = false, drag = !i.done, grouped = false, flat = false } = {}) {
-  const tree = kind === 'list' || flat;
+function itemRow(i, kind, { child = false, drag = !i.done, grouped = false, flat = false, sortable = false } = {}) {
+  const tree = kind === 'list' || flat || sortable;
   const handle = tree && drag
     ? `<span class="handle" title="Ziehen: verschieben · nach rechts: Unterpunkt · nach links: herausholen">${icon('handle', 18)}</span>`
     : tree ? `<span class="handle" style="visibility:hidden">${icon('handle', 18)}</span>` : '';
@@ -156,19 +157,19 @@ function listBody(n) {
   const shop = n.type === 'shopping';
   let openHtml, doneHtml, doneCount;
   const set = flatShop(n) ? null : noteSet(n);
-  const title = id => id !== null ? esc(catLabel(id)) : (shop ? 'Ohne Bereich' : 'Ohne Gruppe');
+  const title = id => id !== null ? esc(catLabel(id)) : !shop ? 'Ohne Gruppe' : set?.kind === 'shop' ? 'Ohne Bereich' : 'Ohne Zuordnung';
   if (shop && set) {
     const open = n.items.filter(i => !i.done), done = n.items.filter(i => i.done);
     // Unterpunkte (aus der Ansicht ohne Bereiche) stehen unter ihrem Oberpunkt, im Bereich des Oberpunkts
     const kids = new Map();
     for (const i of open) if (i.parentId != null) kids.set(i.parentId, [...(kids.get(i.parentId) ?? []), i]);
     const roots = open.filter(i => i.parentId == null || !open.some(p => p.id === i.parentId));
-    const withKids = i => itemRow(i, 'shopping') + (kids.get(i.id) ?? []).map(ch => itemRow(ch, 'shopping', { child: true })).join('');
+    const withKids = i => itemRow(i, 'shopping', { sortable: true }) + (kids.get(i.id) ?? []).map(ch => itemRow(ch, 'shopping', { child: true, sortable: true })).join('');
     // Alle Ladenbereiche zeigen – auch leere –, jeder mit eigener Eingabezeile (Artikel direkt ins „Kühlregal“)
     const grouped = new Map(groupByCategory(roots, set).map(g => [g.categoryId, g.items]));
     const block = catId => `<h4 class="cat-title">${title(catId)}</h4>
-        <ul class="open">${(grouped.get(catId) ?? []).map(withKids).join('')}</ul>
-        <div class="add-row group-add">＋ <input class="add-in-group" data-addcat="${catId ?? 0}" placeholder="In ${esc(catId === null ? 'Ohne Bereich' : catName(catId))} eintragen" maxlength="2000" enterkeyhint="enter"></div>`;
+        <ul class="open" data-cat="${catId ?? 0}">${(grouped.get(catId) ?? []).map(withKids).join('')}</ul>
+        <div class="add-row group-add">＋ <input class="add-in-group" data-addcat="${catId ?? 0}" placeholder="In ${esc(catId === null ? (set.kind === 'shop' ? 'Ohne Bereich' : 'Ohne Zuordnung') : catName(catId))} eintragen" maxlength="2000" enterkeyhint="enter"></div>`;
     openHtml = (set?.groups ?? []).map(g => block(g.id)).join('') + (grouped.has(null) ? block(null) : '');
     doneHtml = done.map(i => itemRow(i, 'shopping')).join('');
     doneCount = done.length;
@@ -193,7 +194,7 @@ function listBody(n) {
     doneHtml = rows(doneNodes);
     doneCount = flatten(doneNodes).length;
   }
-  const mainAdd = `<div class="add-row ${set ? 'main-add' : ''}">＋ <input placeholder="${shop ? 'Artikel hinzufügen – Bereich wird erkannt' : set ? 'Eintrag – Gruppe wird erkannt' : 'Listenelement'}" maxlength="2000" enterkeyhint="enter"></div>
+  const mainAdd = `<div class="add-row ${set ? 'main-add' : ''}">＋ <input placeholder="${shop ? (set?.kind === 'shop' ? 'Artikel hinzufügen – Bereich wird erkannt' : set ? 'Artikel hinzufügen – Zuordnung wird gelernt' : 'Artikel hinzufügen') : set ? 'Eintrag – Gruppe wird erkannt' : 'Listenelement'}" maxlength="2000" enterkeyhint="enter"></div>
     ${shop ? `<div class="suggest">${suggestHtml()}</div>` : ''}`;
   // Mit Gruppen (Einkaufsliste, gruppierte Liste) steht die allgemeine Zeile oben – sonst muss man an allen Gruppen
   // vorbei nach unten scrollen; ohne Gruppen bleibt sie wie in Keep unter der Liste.
@@ -300,7 +301,7 @@ function render(force = false) {
       <button type="button" class="icon-btn" data-act="labels" title="Labels">${icon('tag')}</button>
       <button type="button" class="icon-btn" data-act="attach" title="Bild oder PDF anhängen">${icon('clip')}</button>
       ${n.canManage ? `<button type="button" class="icon-btn" data-act="share" title="Freigabe">${icon('people')}</button>` : ''}
-      ${n.type === 'list' ? `<button type="button" class="icon-btn ${n.groupSetId ? 'active' : ''}" data-act="group" title="Gruppieren nach …">${icon('layers')}</button>` : ''}
+      ${['list', 'shopping'].includes(n.type) ? `<button type="button" class="icon-btn ${n.groupSetId && (n.type === 'list' || noteSet(n)?.kind !== 'shop') ? 'active' : ''}" data-act="group" title="Gruppieren nach …">${icon('layers')}</button>` : ''}
       ${['text', 'list', 'shopping'].includes(n.type) ? `<button type="button" class="icon-btn" data-act="type" title="Umwandeln">${icon('convert')}</button>` : ''}
       ${cur.id ? `<button type="button" class="icon-btn ${n.archived ? 'active' : ''}" data-act="archive" title="${n.archived ? 'Aus dem Archiv holen' : 'Archivieren'}">${icon('archive')}</button>` : ''}
       ${cur.id && (n.canManage || n.visibility === 'users') ? `<button type="button" class="icon-btn" data-act="delete" title="${n.canManage ? 'Löschen' : 'Für mich entfernen'}">${icon('trash')}</button>` : ''}
@@ -488,7 +489,7 @@ dlg.addEventListener('click', async e => {
       return;
     }
     case 'group': {
-      const gs = await groupSetDialog(n.groupSetId);
+      const gs = await groupSetDialog(n.type === 'shopping' ? (noteSet(n)?.id ?? 0) : n.groupSetId, { allowNone: n.type !== 'shopping' });
       if (gs === 'manage') return openSettings('custom');
       if (gs === null || gs === (n.groupSetId ?? 0)) return;
       if (!cur.id) {

@@ -10,7 +10,7 @@ export const catIcon = id => catOf(id)?.icon || '';
 export const catLabel = id => [catIcon(id), catName(id)].filter(Boolean).join(' ');
 export const catName = id => catOf(id)?.name ?? 'Ohne Gruppe';
 
-/** Gruppierung einer Notiz (Einkaufsliste: immer Ladenbereiche). */
+/** Gruppierung einer Notiz (Einkaufsliste: die gewählte, z. B. „Läden“, sonst die Ladenbereiche). */
 export const noteSet = n => n.type === 'shopping' ? (setById(n.groupSetId) ?? shopSet()) : setById(n.groupSetId);
 
 /** Einträge nach Gruppe in der Reihenfolge der Gruppierung, ohne Gruppe am Ende. */

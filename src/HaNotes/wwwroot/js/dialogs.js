@@ -105,10 +105,11 @@ export function categoryDialog(set, currentId) {
 }
 
 /** Gruppierung einer normalen Liste wählen. Ergebnis: Gruppierungs-ID, 0 (keine), 'manage' oder null. */
-export function groupSetDialog(currentId) {
+/** allowNone = false: Einkaufsliste (immer gruppiert – Ladenbereiche oder z. B. „Läden“). */
+export function groupSetDialog(currentId, { allowNone = true } = {}) {
   const opt = (value, label) => `<label class="opt"><input type="radio" name="gs" value="${value}" ${(currentId ?? 0) === value ? 'checked' : ''}> ${label}</label>`;
   return show(`<h3>Gruppieren nach …</h3>
-    ${opt(0, 'Nicht gruppieren')}
+    ${allowNone ? opt(0, 'Nicht gruppieren') : ''}
     ${store.groupSets.map(s => opt(s.id, `${esc([s.icon, s.name].filter(Boolean).join(' '))} <small class="muted">(${s.groups.map(g => esc(g.name)).slice(0, 4).join(', ')}${s.groups.length > 4 ? ', …' : ''})</small>`)).join('')}
     <div class="actions"><button class="btn" data-manage>Gruppierungen verwalten …</button><button class="btn" data-cancel>Abbrechen</button></div>`,
     (d, finish) => {

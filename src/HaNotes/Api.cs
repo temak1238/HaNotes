@@ -1,6 +1,6 @@
 namespace HaNotes;
 
-/// <param name="GroupSetId">Gruppierung einer normalen Liste: ID oder 0 = keine.</param>
+/// <param name="GroupSetId">Gruppierung einer Liste: ID oder 0 = keine (Einkaufsliste: 0 = Ladenbereiche).</param>
 public record NotePatch(string? Title, string? Body, string? Color, string? Type, bool? Pinned, bool? Archived, List<string>? Labels, long? GroupSetId = null);
 public record SharingInput(string Visibility, List<string>? UserIds);
 public record ItemInput(string? Text, bool? Done, long? AfterId, long? CategoryId, int? QtyDelta, long? ParentId);
@@ -117,8 +117,10 @@ public static class Api
             if (p.Type is not null) store.ChangeType(id, p.Type);
             if (p.GroupSetId is not null)
             {
-                if (store.TypeOf(id) != NoteTypes.List) return Results.BadRequest("Gruppieren lässt sich nur eine normale Liste.");
-                store.SetGroupSet(id, p.GroupSetId is > 0 ? p.GroupSetId : null);
+                var t = store.TypeOf(id);
+                if (!NoteTypes.HasItems(t)) return Results.BadRequest("Gruppieren lassen sich nur Listen.");
+                // Einkaufsliste: immer gruppiert – 0 heißt zurück zu den Ladenbereichen
+                store.SetGroupSet(id, p.GroupSetId is > 0 ? p.GroupSetId : t == NoteTypes.ShoppingList ? cats.ShopSetId() : null);
             }
             if (p.Pinned is not null || p.Archived is not null || p.Labels is not null)
                 store.SetPersonal(v, id, p.Pinned, p.Archived, p.Labels is null ? null : CleanLabels(p.Labels));

@@ -474,7 +474,7 @@ public sealed class NoteStore(Db db)
         using var tx = c.BeginTransaction();
         var (qty, text, explicitQty) = Shopping.ParseQuantity(input);
         var key = Shopping.Key(text);
-        var shopSet = ShopSet(c, tx);
+        var shopSet = NoteSet(c, tx, id); // Gruppierung der Einkaufsliste: Ladenbereiche oder z. B. „Läden“
         if (categoryId is { } given && c.ExecuteScalar<long?>("SELECT set_id FROM shop_categories WHERE id = @given", new { given }, tx) != shopSet)
             categoryId = null;
         if (categoryId is not null)
@@ -520,6 +520,11 @@ public sealed class NoteStore(Db db)
 
     private static long ShopSet(SqliteConnection c, SqliteTransaction? tx) =>
         c.ExecuteScalar<long>("SELECT id FROM group_sets WHERE kind = 'shop' ORDER BY id LIMIT 1", transaction: tx);
+
+    /// <summary>Gruppierung einer Einkaufsliste: die gewählte (z. B. „Läden“), sonst die Ladenbereiche.</summary>
+    private static long NoteSet(SqliteConnection c, SqliteTransaction? tx, long noteId) =>
+        c.ExecuteScalar<long?>("SELECT group_set_id FROM notes WHERE id = @noteId AND group_set_id IN (SELECT id FROM group_sets)", new { noteId }, tx)
+        ?? ShopSet(c, tx);
 
     /// <summary>
     /// Gruppe für einen Eintrag in einer Gruppierung: gelernt → (nur Ladenbereiche) Startwörterbuch über seed_key,
@@ -581,7 +586,7 @@ public sealed class NoteStore(Db db)
             .OrderBy(h => q.Length > 0 && !h.Key.StartsWith(q, StringComparison.Ordinal)) // Wortanfang zuerst
             .Take(max)
             .ToList()
-            .Select(h => new Suggestion(h.Text, CategoryFor(c, null, ShopSet(c, null), h.Key), h.Uses))
+            .Select(h => new Suggestion(h.Text, CategoryFor(c, null, NoteSet(c, null, id), h.Key), h.Uses))
             .ToList();
     }
 

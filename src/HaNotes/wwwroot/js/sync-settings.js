@@ -34,7 +34,7 @@ function listBlock(l) {
   const projOptions = [`<option value="">Automatisch: Projekt „${esc(l.title || 'Ohne Titel')}“ (finden oder anlegen)</option>`]
     .concat(projects.map(p => `<option value="${esc(p.id)}" ${p.id === s.projectId ? 'selected' : ''}>${esc(p.name)}</option>`));
   if (s.projectId && !project) projOptions.push(`<option value="${esc(s.projectId)}" selected>${esc(s.projectName ?? s.projectId)}</option>`);
-  const set = l.type === 'shopping' ? store.groupSets.find(g => g.kind === 'shop') : store.groupSets.find(g => g.id === l.groupSetId);
+  const set = store.groupSets.find(g => g.id === l.groupSetId) ?? (l.type === 'shopping' ? store.groupSets.find(g => g.kind === 'shop') : null);
   // Abschnitte im Projekt kommen aus HaNotes (Name + Reihenfolge der Gruppen) – nur Hinweis, keine Zuordnung nötig
   const map = set && set.groups.length ? `<p class="muted sl-hint">${icon('layers', 14)} Abschnitte im Projekt = Gruppen aus HaNotes
     (${set.groups.map(g => esc(g.name)).join(', ')}) – Name und Reihenfolge werden bei jedem Sync übernommen.</p>` : '';

@@ -190,7 +190,7 @@ public static class HaIntegrationApi
                         items = n.Items.Select(i => ItemJson(n, i)),
                         counters = n.Counters.Select(c => new { c.Id, c.Name, c.Value }),
                         // Gruppen der Liste (Einkaufsliste: Ladenbereiche) für die Dashboard-Karte
-                        groups = (n.Type == NoteTypes.ShoppingList ? shopSet : sets.FirstOrDefault(s => s.Id == n.GroupSetId))?.Groups
+                        groups = (sets.FirstOrDefault(s => s.Id == n.GroupSetId) ?? (n.Type == NoteTypes.ShoppingList ? shopSet : null))?.Groups
                             .Select(g => new { g.Id, g.Name, g.Icon }),
                     }),
             });

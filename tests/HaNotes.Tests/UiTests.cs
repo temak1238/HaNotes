@@ -175,6 +175,46 @@ public sealed class UiTests : IAsyncLifetime
         Assert.Empty(errors);
     }
 
+    [Fact]
+    public async Task Einkaufsliste_nach_Laeden_mit_Lernen_und_Ziehen()
+    {
+        var (p, errors) = await OpenAs("u-anna", "anna", "Anna", admin: true, new() { Width = 390, Height = 800 });
+        // Gruppierung „Läden“ anlegen (wie im Zahnrad)
+        var set = await p.EvaluateAsync<long>(@"async () => {
+            const h = { 'Content-Type': 'application/json' };
+            const s = await (await fetch('api/groupsets', { method: 'POST', headers: h, body: JSON.stringify({ name: 'Läden', icon: '🏪' }) })).json();
+            for (const name of ['Aldi', 'dm']) await fetch(`api/groupsets/${s.id}/groups`, { method: 'POST', headers: h, body: JSON.stringify({ name }) });
+            return s.id; }");
+        // Live-Meldung „categories“ lädt die Gruppierungen nach
+        await p.WaitForFunctionAsync("() => window.__hanotes.store.groupSets.some(s => s.name === 'Läden' && s.groups.length === 2)");
+        await p.ClickAsync("#newShopping");
+        await Assertions.Expect(p.Locator("#editor .cat-title").First).ToBeVisibleAsync();
+        await Assertions.Expect(p.Locator("#editor [data-act=group]")).ToBeVisibleAsync();
+
+        // Gruppierung der Einkaufsliste: Läden („Nicht gruppieren“ gibt es hier nicht)
+        await p.ClickAsync("#editor [data-act=group]");
+        await Assertions.Expect(p.Locator("#popup input[name=gs][value='0']")).ToHaveCountAsync(0);
+        await p.Locator("#popup label", new() { HasText = "Läden" }).ClickAsync();
+        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["Aldi", "dm"]);
+
+        // Unter „Aldi“ eintragen → gelernt; „Milch“ (Wörterbuch der Ladenbereiche) greift hier nicht
+        var aldi = p.Locator("#editor .add-in-group[placeholder='In Aldi eintragen']");
+        await aldi.FillAsync("Butter"); await aldi.PressAsync("Enter");
+        var add = p.Locator("#editor .add-row input:not(.add-in-group)");
+        await add.FillAsync("Milch"); await add.PressAsync("Enter");
+        await Assertions.Expect(p.Locator("#editor .cat-title").Last).ToHaveTextAsync("Ohne Zuordnung");
+        await p.Locator("#editor li.item", new() { Has = p.Locator("input[value='Butter']") }).Locator(".del").ClickAsync(new() { Force = true });
+        await add.FillAsync("butter"); await add.PressAsync("Enter");
+        await Assertions.Expect(p.Locator("#editor ul.open li.item")).ToHaveCountAsync(2);
+        var texts = await ItemTexts(p);
+        Assert.True(texts.SequenceEqual(["butter", "Milch"]) || texts.SequenceEqual(["Butter", "Milch"]), string.Join(",", texts)); // Butter wieder bei Aldi (gelernt), Milch ohne Zuordnung
+
+        // Griffe zum Sortieren auch in der gruppierten Einkaufsliste
+        await Assertions.Expect(p.Locator("#editor ul.open li.item .handle")).ToHaveCountAsync(2);
+        await Assertions.Expect(p.Locator("#editor ul.open[data-cat]").First).ToBeAttachedAsync();
+        Assert.Empty(errors);
+    }
+
     private static Task<string[]> ItemTexts(IPage p) =>
         p.Locator("#editor ul.open li.item input.text").EvaluateAllAsync<string[]>("els => els.map(e => e.value)");
 

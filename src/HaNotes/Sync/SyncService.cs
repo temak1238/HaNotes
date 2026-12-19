@@ -151,9 +151,8 @@ public sealed class SyncService(
         var items = sync.Items(list.NoteId);
         var taskOf = items.Where(i => i.TaskId is not null).ToDictionary(i => i.Id, i => i.TaskId!);
         // Abschnitte kommen aus HaNotes: jede Gruppe der Gruppierung (Name + Reihenfolge), auch leere
-        var set = info.Type == NoteTypes.ShoppingList
-            ? cats.Sets().FirstOrDefault(s => s.Kind == CategoryStore.Shop)
-            : info.GroupSetId is { } gsid ? cats.Set(gsid) : null;
+        var set = (info.GroupSetId is { } gsid ? cats.Set(gsid) : null)
+                  ?? (info.Type == NoteTypes.ShoppingList ? cats.Sets().FirstOrDefault(s => s.Kind == CategoryStore.Shop) : null);
         var sectionOf = set is null ? [] : await EnsureSectionsAsync(cfg, conn, list, project.Id, set.Groups, sections, counts, ct);
         var tz = ResolveTz(cfg.TimeZone);
         (DateOnly, TimeOnly?, string?)? due = null;
