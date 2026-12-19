@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.6
+
+- Einkaufsliste und gruppierte Listen: Die allgemeine Zeile „Artikel hinzufügen“ (mit Vorschlägen) steht oben
+  unter dem Titel – kein Scrollen mehr an allen Bereichen vorbei. Normale Listen behalten sie unten.
+
 ## 0.9.5
 
 - Einkaufsliste zeigt alle Ladenbereiche, auch leere, jeder mit eigener Eingabezeile (Artikel direkt ins „Kühlregal“;

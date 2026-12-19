@@ -304,3 +304,6 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .v-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; border: none; border-radius: 8px;
   background: rgba(0,0,0,.35); color: #fff; font-size: 2rem; line-height: 1; }
 .v-nav.prev { left: 8px; } .v-nav.next { right: 8px; }
+
+/* Allgemeine Eingabezeile oben in gruppierten Listen/Einkaufsliste: etwas abgesetzt von den Gruppen */
+.editor .add-row.main-add { margin: 2px 0 6px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }

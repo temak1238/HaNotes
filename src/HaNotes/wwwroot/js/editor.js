@@ -183,9 +183,11 @@ function listBody(n) {
     doneHtml = rows(doneNodes);
     doneCount = flatten(doneNodes).length;
   }
-  return `${openHtml}
-    <div class="add-row">＋ <input placeholder="${shop ? 'Artikel hinzufügen' : set ? 'Eintrag – Gruppe wird erkannt' : 'Listenelement'}" maxlength="2000" enterkeyhint="enter"></div>
-    ${shop ? `<div class="suggest">${suggestHtml()}</div>` : ''}
+  const mainAdd = `<div class="add-row ${set ? 'main-add' : ''}">＋ <input placeholder="${shop ? 'Artikel hinzufügen – Bereich wird erkannt' : set ? 'Eintrag – Gruppe wird erkannt' : 'Listenelement'}" maxlength="2000" enterkeyhint="enter"></div>
+    ${shop ? `<div class="suggest">${suggestHtml()}</div>` : ''}`;
+  // Mit Gruppen (Einkaufsliste, gruppierte Liste) steht die allgemeine Zeile oben – sonst muss man an allen Gruppen
+  // vorbei nach unten scrollen; ohne Gruppen bleibt sie wie in Keep unter der Liste.
+  return `${set ? mainAdd : ''}${openHtml}${set ? '' : mainAdd}
     ${doneCount ? `<details class="done" ${cur.doneOpen ? 'open' : ''}><summary>${doneCount} ${shop ? 'im Wagen' : 'erledigt'}</summary>
       <ul>${doneHtml}</ul>
       <button type="button" class="link-btn" data-act="clearDone">${shop ? 'Einkauf abschließen (Erledigtes löschen)' : 'Erledigte löschen'}</button></details>` : ''}`;
