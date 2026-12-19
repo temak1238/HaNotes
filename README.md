@@ -7,7 +7,7 @@ Privat oder mit der Familie geteilt, angemeldet wird über Home Assistant selbst
 
 - **Notizen** mit Farben, Labels, Anheften und Archiv
 - **Listen** mit Unterpunkten (wie in Keep) und eigenen Gruppierungen (z. B. Filme / Serien / Bücher)
-- **Einkaufsliste** mit Mengen („3× Milch“), Sortierung nach Ladenbereichen, Vorschlägen und einer Hauptliste für alle
+- **Einkaufsliste** mit Mengen („3× Milch“), Sortierung nach Gruppen (Bereiche im Laden oder eure Läden, die Zuordnung wird gelernt), Vorschlägen und einer Hauptliste für alle
 - **Zähler** (Strichlisten) mit Verlauf
 - **Anhänge**: Bilder und PDFs – Fotos werden vor dem Hochladen verkleinert
 - **Freigabe** je Notiz: privat, Familie oder bestimmte Personen; Änderungen erscheinen sofort auf allen Geräten

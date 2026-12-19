@@ -4,4 +4,4 @@ configuration:
     description: >-
       Wie ausführlich HaNotes ins Protokoll schreibt. Weitere Einstellungen findest du nicht hier, sondern unter
       Einstellungen → Geräte & Dienste → HaNotes → Konfigurieren (Familie, Freigaben für Home Assistant,
-      OpenTodo-Verbindung) und in HaNotes selbst über das Zahnrad (Ladenbereiche, Gruppierungen, Sync je Liste).
+      OpenTodo-Verbindung) und in HaNotes selbst über das Zahnrad (Gruppen der Einkaufsliste, Gruppierungen, Sync je Liste).

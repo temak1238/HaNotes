@@ -120,11 +120,11 @@ function render() {
     <header class="settings-head"><h2>Einstellungen</h2><button type="button" class="btn" data-close>Fertig</button></header>
     <div class="scroll">
       ${sec('family', 'people', 'Familie', familyBody())}
-      ${shop ? sec('shop', 'cart', 'Einkaufslisten · Ladenbereiche',
+      ${shop ? sec('shop', 'cart', 'Einkaufslisten · Gruppen',
         `<label class="opt"><input type="checkbox" id="prefShopAreas" ${store.me.prefs?.shopAreas !== false ? 'checked' : ''}>
-          <span>Einkaufsliste nach Ladenbereichen sortieren<small>Nur für dich. Aus: einfache Liste wie in Keep –
+          <span>Einkaufsliste nach Gruppen sortieren<small>Nur für dich. Aus: einfache Liste wie in Keep –
           selbst sortieren und einrücken. Die anderen sehen die Liste weiter so, wie sie es eingestellt haben.</small></span></label>`
-        + mainListBody() + `<h4 class="sub">Ladenbereiche</h4><p class="muted">Reihenfolge = Weg durch euren Laden. Gilt für alle Einkaufslisten.</p>${groupEditor(shop)}`) : ''}
+        + mainListBody() + `<h4 class="sub">Gruppen</h4><p class="muted">Zum Beispiel Bereiche im Laden oder eure Läden. Die Reihenfolge hier ist die Reihenfolge in der Einkaufsliste. Gilt für alle Einkaufslisten; neu angelegte Gruppen lernen die Zuordnung von euch.</p>${groupEditor(shop)}`) : ''}
       ${sec('custom', 'layers', 'Eigene Gruppierungen', customBody)}
       ${store.me.isAdmin ? sec('voice', 'mic', 'Home Assistant · Sprache & Dashboard', haBody()) : ''}
       ${store.me.isAdmin ? sec('sync', 'convert', 'Sync mit OpenTodo', syncBody()) : ''}

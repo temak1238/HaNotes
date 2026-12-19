@@ -23,7 +23,7 @@
     "step": {
       "init": {
         "title": "HaNotes konfigurieren",
-        "description": "Ladenbereiche, Gruppierungen und den Sync je Liste stellst du in HaNotes selbst ein (Zahnrad).",
+        "description": "Gruppen der Einkaufsliste, eigene Gruppierungen und den Sync je Liste stellst du in HaNotes selbst ein (Zahnrad).",
         "menu_options": {
           "family": "Familie",
           "exposed": "Freigaben für Home Assistant",

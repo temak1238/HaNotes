@@ -252,9 +252,9 @@ public sealed class UiTests : IAsyncLifetime
             await add.PressAsync("Enter");
         }
         await Assertions.Expect(p.Locator("#editor li.item")).ToHaveCountAsync(3);
-        // Reihenfolge = Weg durch den Laden; nicht erkannte Artikel unter „Ohne Bereich“ am Ende
+        // Reihenfolge = Weg durch den Laden; nicht erkannte Artikel unter „Ohne Zuordnung“ am Ende
         Assert.Equal(["Bananen", "Milch", "Hundefutter"], await ItemTexts(p));
-        await Assertions.Expect(p.Locator("#editor .cat-title").Last).ToHaveTextAsync("Ohne Bereich");
+        await Assertions.Expect(p.Locator("#editor .cat-title").Last).ToHaveTextAsync("Ohne Zuordnung");
 
         // Duplikat
         await add.FillAsync("milch");
@@ -265,7 +265,7 @@ public sealed class UiTests : IAsyncLifetime
         // Bereich zuweisen
         await p.Locator("#editor li.item", new() { Has = p.Locator("input[value=Hundefutter]") }).Locator(".cat-btn").ClickAsync();
         await p.Locator("#popup label", new() { HasText = "Haushalt" }).ClickAsync();
-        await Assertions.Expect(p.Locator("#editor .cat-title", new() { HasText = "Ohne Bereich" })).ToHaveCountAsync(0);
+        await Assertions.Expect(p.Locator("#editor .cat-title", new() { HasText = "Ohne Zuordnung" })).ToHaveCountAsync(0);
 
         // Direkt in einen Bereich eintragen: „Spülmittel“ unter Haushalt
         var haushalt = p.Locator("#editor .add-in-group[placeholder='In Haushalt eintragen']");

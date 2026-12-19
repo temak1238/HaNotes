@@ -157,7 +157,7 @@ function listBody(n) {
   const shop = n.type === 'shopping';
   let openHtml, doneHtml, doneCount;
   const set = flatShop(n) ? null : noteSet(n);
-  const title = id => id !== null ? esc(catLabel(id)) : !shop ? 'Ohne Gruppe' : set?.kind === 'shop' ? 'Ohne Bereich' : 'Ohne Zuordnung';
+  const title = id => id !== null ? esc(catLabel(id)) : !shop ? 'Ohne Gruppe' : 'Ohne Zuordnung';
   if (shop && set) {
     const open = n.items.filter(i => !i.done), done = n.items.filter(i => i.done);
     // Unterpunkte (aus der Ansicht ohne Bereiche) stehen unter ihrem Oberpunkt, im Bereich des Oberpunkts
@@ -169,7 +169,7 @@ function listBody(n) {
     const grouped = new Map(groupByCategory(roots, set).map(g => [g.categoryId, g.items]));
     const block = catId => `<h4 class="cat-title">${title(catId)}</h4>
         <ul class="open" data-cat="${catId ?? 0}">${(grouped.get(catId) ?? []).map(withKids).join('')}</ul>
-        <div class="add-row group-add">＋ <input class="add-in-group" data-addcat="${catId ?? 0}" placeholder="In ${esc(catId === null ? (set.kind === 'shop' ? 'Ohne Bereich' : 'Ohne Zuordnung') : catName(catId))} eintragen" maxlength="2000" enterkeyhint="enter"></div>`;
+        <div class="add-row group-add">＋ <input class="add-in-group" data-addcat="${catId ?? 0}" placeholder="In ${esc(catId === null ? 'Ohne Zuordnung' : catName(catId))} eintragen" maxlength="2000" enterkeyhint="enter"></div>`;
     openHtml = (set?.groups ?? []).map(g => block(g.id)).join('') + (grouped.has(null) ? block(null) : '');
     doneHtml = done.map(i => itemRow(i, 'shopping')).join('');
     doneCount = done.length;
@@ -194,7 +194,7 @@ function listBody(n) {
     doneHtml = rows(doneNodes);
     doneCount = flatten(doneNodes).length;
   }
-  const mainAdd = `<div class="add-row ${set ? 'main-add' : ''}">＋ <input placeholder="${shop ? (set?.kind === 'shop' ? 'Artikel hinzufügen – Bereich wird erkannt' : set ? 'Artikel hinzufügen – Zuordnung wird gelernt' : 'Artikel hinzufügen') : set ? 'Eintrag – Gruppe wird erkannt' : 'Listenelement'}" maxlength="2000" enterkeyhint="enter"></div>
+  const mainAdd = `<div class="add-row ${set ? 'main-add' : ''}">＋ <input placeholder="${shop ? (set ? 'Artikel hinzufügen – wird zugeordnet' : 'Artikel hinzufügen') : set ? 'Eintrag – Gruppe wird erkannt' : 'Listenelement'}" maxlength="2000" enterkeyhint="enter"></div>
     ${shop ? `<div class="suggest">${suggestHtml()}</div>` : ''}`;
   // Mit Gruppen (Einkaufsliste, gruppierte Liste) steht die allgemeine Zeile oben – sonst muss man an allen Gruppen
   // vorbei nach unten scrollen; ohne Gruppen bleibt sie wie in Keep unter der Liste.

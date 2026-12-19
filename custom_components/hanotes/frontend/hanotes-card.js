@@ -154,7 +154,7 @@ class HaNotesCard extends HTMLElement {
         return its.length ? `<div class="group">${esc(g.icon)} ${esc(g.name)}</div>${its.map(withSubs).join('')}` : '';
       }).join('');
       const rest = tops.filter(i => !known.has(i.categoryId));
-      if (rest.length) list += `<div class="group">Sonstiges</div>${rest.map(withSubs).join('')}`;
+      if (rest.length) list += `<div class="group">Ohne Zuordnung</div>${rest.map(withSubs).join('')}`;
     } else {
       list = open.map(row).join('');
     }

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.10
+
+- Neutrale Texte für die Einkaufsliste, damit sie zu Ladenbereichen wie zu Läden passen: „Ohne Zuordnung“,
+  „Artikel hinzufügen – wird zugeordnet“, Zahnrad-Abschnitt „Einkaufslisten · Gruppen“
+
 ## 0.9.9
 
 - Ziehen in eine andere Gruppe klappt jetzt auch, wenn die Gruppe leer ist: auf die Überschrift, den leeren Platz
