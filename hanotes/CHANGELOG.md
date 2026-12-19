@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2
+
+- Symbol für das Add-on (App-Store) und die Integration (Geräte & Dienste, ab HA 2026.3 aus `brand/`)
+
 ## 0.9.1
 
 Erste öffentliche Version.
