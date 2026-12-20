@@ -91,6 +91,42 @@ public sealed class UiTests : IAsyncLifetime
     }
 
     /// <summary>
+    /// Masonry auf dem Handy: zwei lange angeheftete Listen stehen nebeneinander (früher mit CSS-Spalten beide links),
+    /// Karten überlappen sich nicht, und die Reihenfolge läuft zeilenweise wie in Keep.
+    /// </summary>
+    [Fact]
+    public async Task Karten_stehen_auf_dem_Handy_nebeneinander()
+    {
+        var (p, errors) = await OpenAs("u-anna", "anna", "Anna", admin: true, new() { Width = 460, Height = 900 });
+        await p.EvaluateAsync("""
+            async () => {
+              const j = (url, method, body) => fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+              for (const [title, n] of [['Lang A', 14], ['Lang B', 9], ['Kurz C', 1], ['Kurz D', 2]]) {
+                const note = await j('api/notes', 'POST', { type: 'list', title });
+                for (let i = 0; i < n; i++) await j(`api/notes/${note.id}/items`, 'POST', { text: `${title} Eintrag ${i}` });
+                if (title.startsWith('Lang')) await fetch(`api/notes/${note.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pinned: true }) });
+              }
+            }
+            """);
+        await p.ReloadAsync();
+        await p.Locator("#pinnedGrid .card").Nth(1).WaitForAsync();
+        await p.WaitForTimeoutAsync(300);
+        var boxes = await p.EvaluateAsync<double[][]>("""
+            () => [...document.querySelectorAll('.grid .card')].map(c => { const r = c.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })
+            """);
+        Assert.Equal(4, boxes.Length);
+        // Angeheftete: nebeneinander, gleiche Oberkante
+        Assert.True(boxes[1][0] > boxes[0][2], "zweite angeheftete Karte steht nicht rechts neben der ersten");
+        Assert.True(Math.Abs(boxes[1][1] - boxes[0][1]) < 2);
+        // Keine Überlappung innerhalb eines Rasters
+        for (var a = 0; a < boxes.Length; a++)
+            for (var b = a + 1; b < boxes.Length; b++)
+                Assert.False(boxes[a][0] < boxes[b][2] && boxes[b][0] < boxes[a][2] && boxes[a][1] < boxes[b][3] && boxes[b][1] < boxes[a][3], $"Karten {a} und {b} überlappen");
+        await p.ScreenshotAsync(new() { Path = Path.Combine(ShotDir, "masonry-handy.png"), FullPage = true });
+        Assert.Empty(errors);
+    }
+
+    /// <summary>
     /// Handytastatur nachgestellt: App im iframe (wie Ingress), das Elternfenster meldet einen sichtbaren
     /// Bereich von nur 400 px. Die Editor-Leiste muss darüber bleiben.
     /// </summary>

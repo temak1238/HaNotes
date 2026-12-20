@@ -93,7 +93,28 @@ function card(n) {
 
 /** Nur bei Änderungen ersetzen – sonst gehen Tipps verloren, die während eines Neuaufbaus landen. */
 const lastHtml = new WeakMap();
-function setHtml(el, html) { if (lastHtml.get(el) !== html) { el.innerHTML = html; lastHtml.set(el, html); } }
+function setHtml(el, html) {
+  if (lastHtml.get(el) === html) return;
+  if (el.classList.contains('grid')) for (const c of el.children) masonryObserver.unobserve(c);
+  el.innerHTML = html;
+  lastHtml.set(el, html);
+  if (el.classList.contains('grid')) for (const c of el.children) masonryObserver.observe(c);
+}
+
+/**
+ * Masonry: jede Karte belegt so viele 4-px-Zeilen, wie sie hoch ist (+ Abstand). Der ResizeObserver meldet sich vor dem
+ * ersten Zeichnen und bei jeder Größenänderung (Bilder geladen, Spaltenbreite, Inhalt) – kein Springen, kein Nachmessen.
+ */
+const ROW = 4;
+const masonryObserver = new ResizeObserver(entries => {
+  for (const e of entries) {
+    const card = e.target, grid = card.parentElement;
+    if (!grid) continue;
+    const gap = parseFloat(getComputedStyle(grid).getPropertyValue('--gap')) || 0;
+    const h = e.borderBoxSize?.[0]?.blockSize ?? card.getBoundingClientRect().height;
+    card.style.gridRowEnd = `span ${Math.max(1, Math.ceil((h + gap) / ROW))}`;
+  }
+});
 
 function render() {
   renderChips();

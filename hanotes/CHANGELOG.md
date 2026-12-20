@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.13
+
+- Übersicht als echtes Masonry-Raster wie in Keep: Karten werden zeilenweise links → rechts verteilt. Vorher füllten
+  CSS-Spalten erst die linke Spalte, sodass auf dem Handy (besonders iPhone) lange Karten untereinander standen und die
+  rechte Spalte leer blieb.
+
 ## 0.9.12
 
 - Neuer persönlicher Schalter unter Zahnrad → Bedienung: „Tastatur beim Öffnen einer Notiz“. Aus: Notizen und Listen
