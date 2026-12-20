@@ -142,12 +142,14 @@ Ursprünglicher Plan:
   Editor: Büroklammer, Raster über dem Titel, Einfügen (Strg+V) und Ziehen; Vollbild mit Blättern, PDF-Vorschau,
   Herunterladen, Löschen. Karte zeigt das erste Bild oben. Offen: Upload-Grenze des HA-Ingress mit großen Dateien
   prüfen, Anhänge in der Dashboard-Karte, PDF-Vorschau in der Android-App (WebView kann kein PDF → Herunterladen).
-- **Geplant (Übergang): Google Home → Keep → HaNotes, nur hinzufügend.** Google Assistant schreibt die Einkaufsliste
-  nach Google Keep; die Community-Integration „Google Keep Sync“ (watkins-matt, Marketplace, inoffiziell über gkeepapi
-  mit Master-Token, den der User selbst erzeugt) macht die Keep-Liste zur To-do-Entität. Eine HA-Automation leert sie:
-  bei neuem Eintrag `todo.add_item` auf `todo.hanotes_einkaufsliste` (Menge/Gruppe/Dubletten wie bei Assist), danach
-  `todo.remove_item` in Keep. Kein Code in HaNotes nötig. **Wartet darauf, dass der User die Keep-Integration getestet
-  hat**; dann Automation schreiben (Trigger: Ereignis der Integration für neue Einträge bzw. Zustand der Keep-Liste).
+- **Übergang Google Home → Keep → HaNotes, nur hinzufügend – eingerichtet 2026-12-20.** Google Assistant schreibt die
+  Einkaufsliste nach Google Keep; die Community-Integration „Google Keep Sync“ (watkins-matt, Marketplace, inoffiziell
+  über gkeepapi mit Master-Token, den der User selbst erzeugt; Abgleich alle 15 min) macht die Keep-Liste zur To-do-Entität
+  `todo.google_keep_meine_einkaufsliste`. Für neue Keep-Einträge feuert sie ein `call_service`-Ereignis
+  (`todo.add_item`). Darauf reagiert die HA-Automation `automation.keep_hanotes_einkaufsliste` (id
+  `hanotes_keep_uebernahme`, Modus queued): Google-Home-Anhängsel wie „… auf meine Einkaufsliste“ abschneiden,
+  `todo.add_item` auf `todo.hanotes_einkaufsliste` (Menge/Gruppe/Dubletten wie bei Assist), danach `todo.remove_item` in
+  Keep. Kein Code in HaNotes nötig. Einträge, die schon vor der Automation in Keep standen, bleiben dort.
 
 ### 4b – Sync nach OpenTodo – umgesetzt in 0.6.0
 - REST-API (`/api/v1`, Bearer-Token Bereich „full“), läuft im HaNotes-Server: alle N Stunden (1–24, Standard 2; seit 0.6.1)
