@@ -195,7 +195,7 @@ public sealed class UiTests : IAsyncLifetime
         await p.ClickAsync("#editor [data-act=group]");
         await Assertions.Expect(p.Locator("#popup input[name=gs][value='0']")).ToHaveCountAsync(0);
         await p.Locator("#popup label", new() { HasText = "Läden" }).ClickAsync();
-        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["Aldi", "dm"]);
+        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["A Aldi", "D dm"]);
 
         // Unter „Aldi“ eintragen → gelernt; „Milch“ (Wörterbuch der Ladenbereiche) greift hier nicht
         var aldi = p.Locator("#editor .add-in-group[placeholder='In Aldi eintragen']");
@@ -230,6 +230,19 @@ public sealed class UiTests : IAsyncLifetime
         // Ziehen auf einen Eintrag in einer anderen Gruppe: Milch (ohne Zuordnung) → zu Butter (dm)
         await DragTo("milch", p.Locator("#editor li.item", new() { Has = p.Locator("input[value='butter' i]") }));
         await p.WaitForFunctionAsync($"() => ({CatOf("milch")})() === 'dm'");
+        await Assertions.Expect(p.Locator("#editor .cat-title .badge").First).ToHaveTextAsync("A"); // Kürzel statt Emoji
+
+        // Wieder öffnen: Cursor steht in der Zeile „Artikel hinzufügen“, nicht im Titel
+        await p.ClickAsync("#editor [data-act=close]");
+        await p.Locator(".card", new() { HasText = "Einkaufsliste" }).ClickAsync();
+        Assert.True(await p.EvaluateAsync<bool>("() => document.activeElement?.matches('#editor .add-row input:not(.add-in-group)')"));
+        await p.ClickAsync("#editor [data-act=close]");
+        // Textnotiz: Cursor am Textende
+        await p.ClickAsync("#newText");
+        await p.Locator("#editor textarea.body").FillAsync("Hallo Welt");
+        await p.ClickAsync("#editor [data-act=close]");
+        await p.Locator(".card", new() { HasText = "Hallo Welt" }).ClickAsync();
+        Assert.True(await p.EvaluateAsync<bool>("() => { const a = document.activeElement; return a?.matches('#editor textarea.body') && a.selectionStart === a.value.length; }"));
         Assert.Empty(errors);
     }
 
@@ -419,7 +432,7 @@ public sealed class UiTests : IAsyncLifetime
         await p.FillAsync("#editor input.title", "Schauen");
         var add = p.Locator("#editor .add-row input:not(.add-in-group)");
         foreach (var t in new[] { "Dark", "Inception" }) { await add.FillAsync(t); await add.PressAsync("Enter"); }
-        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["Filme", "Serien", "Ohne Gruppe"]);
+        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["F Filme", "S Serien", "Ohne Gruppe"]);
 
         // Gruppen im Entwurf zuweisen (noch nichts gespeichert), dann speichern
         ILocator Row(string t) => p.Locator("#editor li.item", new() { Has = p.Locator($"input.text[value='{t}']") });
@@ -427,7 +440,7 @@ public sealed class UiTests : IAsyncLifetime
         await p.Locator("#popup label", new() { HasText = "Serien" }).ClickAsync();
         await Row("Inception").Locator("button.cat-btn").ClickAsync();
         await p.Locator("#popup label", new() { HasText = "Filme" }).ClickAsync();
-        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["Filme", "Serien"]);
+        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["F Filme", "S Serien"]);
         // Direkt in eine (auch leere) Gruppe eintragen
         var filmeAdd = p.Locator("#editor .add-in-group").First;
         await filmeAdd.FillAsync("Matrix");
@@ -440,7 +453,7 @@ public sealed class UiTests : IAsyncLifetime
 
         // Gespeichert mit Gruppen – erneut öffnen
         await p.Locator(".card", new() { HasText = "Schauen" }).ClickAsync();
-        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["Filme", "Serien"]);
+        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["F Filme", "S Serien"]);
         await p.ScreenshotAsync(new() { Path = Path.Combine(ShotDir, "gruppiert-handy.png") });
         await p.ClickAsync("#editor [data-act=close]");
 

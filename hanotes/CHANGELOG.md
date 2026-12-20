@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.11
+
+- Gruppen ohne Emoji (z. B. Läden) bekommen ein farbiges Kürzel-Abzeichen: Anfangsbuchstabe oder ein eigenes Kürzel
+  im Symbolfeld (z. B. „AL“, „dm“) – in der App und auf der Dashboard-Karte
+- Beim Öffnen einer Notiz steht der Cursor dort, wo man weiterschreibt: Listen in der Zeile „hinzufügen“,
+  Textnotizen am Ende des Textes – nicht mehr im Titel
+
 ## 0.9.10
 
 - Neutrale Texte für die Einkaufsliste, damit sie zu Ladenbereichen wie zu Läden passen: „Ohne Zuordnung“,

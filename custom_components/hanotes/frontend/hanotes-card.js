@@ -36,6 +36,15 @@ const source = {
 };
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Gruppen-Symbol wie in HaNotes: Emoji, sonst farbiges Kürzel (eingetragene Buchstaben oder Anfangsbuchstabe)
+const EMOJI = /\p{Extended_Pictographic}/u;
+const hue = s => [...(s || '')].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) >>> 0, 7) % 360;
+function badge(iconText, name) {
+  const icon = (iconText || '').trim();
+  if (icon && EMOJI.test(icon)) return esc(icon);
+  const text = icon ? [...icon].slice(0, 3).join('') : [...(name || '').trim()].slice(0, 1).join('').toUpperCase();
+  return text ? `<span class="badge" style="--bh:${hue(name)}">${esc(text)}</span>` : '';
+}
 
 function findNote(config) {
   const notes = source.notes();
@@ -151,7 +160,7 @@ class HaNotesCard extends HTMLElement {
       const known = new Set(groups.map(g => g.id));
       list = groups.map(g => {
         const its = tops.filter(i => i.categoryId === g.id);
-        return its.length ? `<div class="group">${esc(g.icon)} ${esc(g.name)}</div>${its.map(withSubs).join('')}` : '';
+        return its.length ? `<div class="group">${badge(g.icon, g.name)} ${esc(g.name)}</div>${its.map(withSubs).join('')}` : '';
       }).join('');
       const rest = tops.filter(i => !known.has(i.categoryId));
       if (rest.length) list += `<div class="group">Ohne Zuordnung</div>${rest.map(withSubs).join('')}`;
@@ -215,6 +224,9 @@ const STYLE = `
   .msg.warn { color: var(--warning-color); }
   .items { padding: 0 8px; }
   .group { font-size: .75rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--secondary-text-color); padding: 10px 8px 2px; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; height: 1.5em; padding: 0 .35em;
+    border-radius: 999px; background: hsl(var(--bh, 210) 55% 42%); color: #fff; font-size: .68rem; font-weight: 700; text-transform: none;
+    letter-spacing: 0; vertical-align: middle; box-sizing: border-box; }
   .item { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 8px; cursor: pointer; color: var(--primary-text-color); }
   .item:hover { background: color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
   .item.sub { padding-left: 38px; }

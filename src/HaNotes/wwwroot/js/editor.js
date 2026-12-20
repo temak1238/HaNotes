@@ -2,7 +2,7 @@ import { api } from './api.js';
 import { store, put, drop, refresh, onChange, userName } from './store.js';
 import { shareDialog, labelsDialog, confirmDialog, categoryDialog, groupSetDialog, typeDialog } from './dialogs.js';
 import { openSettings } from './settings.js';
-import { catIcon, catName, catLabel, groupByCategory, noteSet } from './shopping.js';
+import { catBadge, catName, catTitle, groupByCategory, noteSet } from './shopping.js';
 import { icon } from './icons.js';
 import { buildTree, flatten, syncDoneLocal } from './tree.js';
 import { tap, shownValue, tapQty, shownQty } from './counter.js';
@@ -49,9 +49,25 @@ export async function openEditor(existing, type = 'text', labels = [], { groupSe
   }
   render();
   dlg.showModal();
-  if (existing) return;
-  const n = note();
-  (n.type === 'text' ? dlg.querySelector('textarea.body') : dlg.querySelector('.add-row input:not(.add-in-group)'))?.focus();
+  focusStart(note());
+}
+
+/**
+ * Cursor dorthin, wo man weiterschreibt – nicht in den Titel: Text → ans Ende des Textes,
+ * Liste/Einkaufsliste → in die Zeile „hinzufügen“, Zähler → neuer Zähler (bzw. nirgends).
+ */
+function focusStart(n) {
+  if (!n) return;
+  if (n.type === 'text') {
+    const ta = dlg.querySelector('textarea.body');
+    if (!ta) return;
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    return;
+  }
+  const target = n.type === 'counter' ? dlg.querySelector('input.add-counter') : dlg.querySelector('.add-row input:not(.add-in-group)');
+  if (target) target.focus();
+  else document.activeElement?.blur(); // sonst setzt der Dialog den Cursor in den Titel
 }
 
 // ---------- Speichern ----------
@@ -131,7 +147,7 @@ function itemRow(i, kind, { child = false, drag = !i.done, grouped = false, flat
     : tree ? `<span class="handle" style="visibility:hidden">${icon('handle', 18)}</span>` : '';
   const shop = kind === 'shopping';
   const cat = ((shop && !flat) || grouped) && !i.done && !child
-    ? `<button type="button" class="cat-btn" data-cat="${i.id}" title="Gruppe: ${esc(catName(i.categoryId))}">${i.categoryId && catIcon(i.categoryId) ? esc(catIcon(i.categoryId)) : icon('layers', 16)}</button>` : '';
+    ? `<button type="button" class="cat-btn" data-cat="${i.id}" title="Gruppe: ${esc(catName(i.categoryId))}">${(i.categoryId && catBadge(i.categoryId)) || icon('layers', 16)}</button>` : '';
   const q = shop ? shownQty(i) : 1;
   const qty = !shop ? ''
     : i.done ? (q > 1 ? `<span class="qty-done">${q}×</span>` : '')
@@ -150,14 +166,14 @@ function shareText(n) {
 
 function suggestHtml() {
   if (!sugg.visible || !sugg.list.length) return '';
-  return sugg.list.map(s => `<button type="button" class="sugg" data-sugg="${esc(s.text)}">${s.categoryId && catIcon(s.categoryId) ? esc(catIcon(s.categoryId)) + ' ' : ''}${esc(s.text)}</button>`).join('');
+  return sugg.list.map(s => `<button type="button" class="sugg" data-sugg="${esc(s.text)}">${s.categoryId && catBadge(s.categoryId) ? catBadge(s.categoryId) + ' ' : ''}${esc(s.text)}</button>`).join('');
 }
 
 function listBody(n) {
   const shop = n.type === 'shopping';
   let openHtml, doneHtml, doneCount;
   const set = flatShop(n) ? null : noteSet(n);
-  const title = id => id !== null ? esc(catLabel(id)) : !shop ? 'Ohne Gruppe' : 'Ohne Zuordnung';
+  const title = id => id !== null ? catTitle(id) : !shop ? 'Ohne Gruppe' : 'Ohne Zuordnung';
   if (shop && set) {
     const open = n.items.filter(i => !i.done), done = n.items.filter(i => i.done);
     // Unterpunkte (aus der Ansicht ohne Bereiche) stehen unter ihrem Oberpunkt, im Bereich des Oberpunkts

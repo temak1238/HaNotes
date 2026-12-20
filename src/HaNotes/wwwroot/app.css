@@ -310,3 +310,10 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 
 /* Leere Gruppe bleibt beim Ziehen als Ablagefläche erreichbar */
 .editor ul.open[data-cat]:empty { min-height: 6px; }
+
+/* Kürzel-Abzeichen für Gruppen ohne Emoji (z. B. Läden: „A“ für Aldi), Farbe fest je Name */
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.45em; height: 1.45em; padding: 0 .35em;
+  border-radius: 999px; background: hsl(var(--bh, 210) 55% 42%); color: #fff; font-size: .7rem; font-weight: 700; line-height: 1;
+  letter-spacing: 0; text-transform: none; vertical-align: middle; box-sizing: border-box; }
+.cat-title .badge { margin-right: 2px; }
+.cat-btn .badge, .ci .badge { font-size: .62rem; }

@@ -39,7 +39,7 @@ const sec = (key, ic, title, body) => `<details class="sec" data-sec="${key}" ${
 function groupEditor(set) {
   const n = set.groups.length;
   const rows = set.groups.map((g, i) => `<li class="cat-row" data-group="${g.id}" data-set="${set.id}">
-      <input class="cat-icon g-icon" value="${esc(g.icon)}" maxlength="8" aria-label="Symbol" placeholder="🏷">
+      <input class="cat-icon g-icon" value="${esc(g.icon)}" maxlength="8" aria-label="Symbol" placeholder="🏷" title="Emoji oder Kürzel (z. B. AL) – leer: Anfangsbuchstabe">
       <input class="cat-name g-name" value="${esc(g.name)}" maxlength="40" aria-label="Name">
       <button type="button" class="icon-btn small" data-gmove="-1" ${i === 0 ? 'disabled' : ''} title="Nach oben">↑</button>
       <button type="button" class="icon-btn small" data-gmove="1" ${i === n - 1 ? 'disabled' : ''} title="Nach unten">↓</button>
@@ -48,7 +48,7 @@ function groupEditor(set) {
         : `<button type="button" class="icon-btn small" data-ask="g:${g.id}" title="Löschen">${icon('close', 16)}</button>`}</li>`).join('');
   return `<ul class="cat-list">${rows || '<li class="muted">Noch keine Gruppen.</li>'}</ul>
     <div class="cat-row new" data-newgroup="${set.id}">
-      <input class="cat-icon" maxlength="8" placeholder="🏷" aria-label="Symbol">
+      <input class="cat-icon" maxlength="8" placeholder="🏷" aria-label="Symbol" title="Emoji oder Kürzel (z. B. AL) – leer: Anfangsbuchstabe">
       <input class="cat-name" maxlength="40" placeholder="Neue Gruppe – Enter für die nächste" aria-label="Name" enterkeyhint="enter">
       <button type="button" class="btn primary small" data-gadd="${set.id}">Hinzufügen</button></div>`;
 }

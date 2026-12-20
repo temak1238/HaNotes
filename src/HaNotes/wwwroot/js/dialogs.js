@@ -1,6 +1,7 @@
 import { store, allLabels } from './store.js';
 import { $, esc } from './util.js';
 import { icon } from './icons.js';
+import { groupBadge } from './shopping.js';
 
 const dlg = () => $('#popup');
 
@@ -94,7 +95,7 @@ export function labelsDialog(current) {
 export function categoryDialog(set, currentId) {
   const opt = (value, label) => `<label class="opt"><input type="radio" name="cat" value="${value}" ${(currentId ?? 0) === value ? 'checked' : ''}> ${label}</label>`;
   return show(`<h3>${esc(set.kind === 'shop' ? 'Zuordnung' : set.name)}</h3>
-    ${set.groups.map(c => opt(c.id, esc([c.icon, c.name].filter(Boolean).join(' ')))).join('')}
+    ${set.groups.map(c => opt(c.id, [groupBadge(c.icon, c.name), esc(c.name)].filter(Boolean).join(' '))).join('')}
     ${opt(0, set.kind === 'shop' ? 'Ohne Zuordnung' : 'Ohne Gruppe')}
     <p class="muted">Die Zuordnung wird für diesen Eintrag gemerkt.</p>
     <div class="actions"><button class="btn" data-manage>Gruppen bearbeiten …</button><button class="btn" data-cancel>Abbrechen</button></div>`,
