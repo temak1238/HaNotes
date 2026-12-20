@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.12
+
+- Neuer persönlicher Schalter unter Zahnrad → Bedienung: „Tastatur beim Öffnen einer Notiz“. Aus: Notizen und Listen
+  öffnen sich zum Anschauen, die Tastatur kommt erst beim Antippen eines Feldes. Neue Notizen starten weiter mit Tastatur.
+
 ## 0.9.11
 
 - Gruppen ohne Emoji (z. B. Läden) bekommen ein farbiges Kürzel-Abzeichen: Anfangsbuchstabe oder ein eigenes Kürzel

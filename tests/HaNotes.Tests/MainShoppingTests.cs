@@ -22,6 +22,14 @@ public class ShoppingViewTests : IDisposable
         Assert.False(JsonDocument.Parse(await anna.GetStringAsync("api/me")).RootElement.GetProperty("prefs").GetProperty("shopAreas").GetBoolean());
         Assert.True(JsonDocument.Parse(await _app.Client(Ben).GetStringAsync("api/me")).RootElement.GetProperty("prefs").GetProperty("shopAreas").GetBoolean());
 
+        // Tastatur beim Öffnen: Standard an, persönlich abschaltbar, ändert die Ladenbereiche nicht
+        Assert.True(me.GetProperty("prefs").GetProperty("openKeyboard").GetBoolean());
+        (await anna.PutAsJsonAsync("api/me/prefs", new { openKeyboard = false })).EnsureSuccessStatusCode();
+        var prefs = JsonDocument.Parse(await anna.GetStringAsync("api/me")).RootElement.GetProperty("prefs");
+        Assert.False(prefs.GetProperty("openKeyboard").GetBoolean());
+        Assert.False(prefs.GetProperty("shopAreas").GetBoolean());
+        Assert.True(JsonDocument.Parse(await _app.Client(Ben).GetStringAsync("api/me")).RootElement.GetProperty("prefs").GetProperty("openKeyboard").GetBoolean());
+
         // Unterpunkt in der Einkaufsliste: „Kuchen“ → „Mehl“ eingerückt
         var list = (await (await anna.PostAsync("api/shopping/main", null)).Content.ReadFromJsonAsync<NoteDto>())!;
         var kuchen = (await (await anna.PostAsJsonAsync($"api/notes/{list.Id}/items", new { text = "Kuchen" })).Content.ReadFromJsonAsync<ItemDto>())!;

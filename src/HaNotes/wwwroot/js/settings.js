@@ -119,6 +119,10 @@ function render() {
   dlg.innerHTML = `<form class="settings" method="dialog" autocomplete="off">
     <header class="settings-head"><h2>Einstellungen</h2><button type="button" class="btn" data-close>Fertig</button></header>
     <div class="scroll">
+      ${sec('me', 'settings', 'Bedienung',
+        `<label class="opt"><input type="checkbox" id="prefOpenKeyboard" ${store.me.prefs?.openKeyboard !== false ? 'checked' : ''}>
+          <span>Tastatur beim Öffnen einer Notiz<small>Nur für dich. Aus: Notizen und Listen öffnen sich zum Anschauen,
+          die Tastatur kommt erst, wenn du in ein Feld tippst. Neue Notizen starten immer mit Tastatur.</small></span></label>`)}
       ${sec('family', 'people', 'Familie', familyBody())}
       ${shop ? sec('shop', 'cart', 'Einkaufslisten · Gruppen',
         `<label class="opt"><input type="checkbox" id="prefShopAreas" ${store.me.prefs?.shopAreas !== false ? 'checked' : ''}>
@@ -179,6 +183,10 @@ dlg.addEventListener('change', e => {
   if (t.id === 'prefShopAreas') return run(async () => {
     await api('me/prefs', { method: 'PUT', body: { shopAreas: t.checked } });
     await loadAll(); // store.me.prefs neu → Editor und Kacheln zeichnen sich neu
+  });
+  if (t.id === 'prefOpenKeyboard') return run(async () => {
+    await api('me/prefs', { method: 'PUT', body: { openKeyboard: t.checked } });
+    store.me.prefs = { ...store.me.prefs, openKeyboard: t.checked };
   });
   if (t.name === 'mainlist') return run(async () => { await api('shopping/main', { method: 'PUT', body: { noteId: Number(t.value) } }); await loadAll(); });
   const g = t.closest('[data-group]');

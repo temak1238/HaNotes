@@ -243,6 +243,20 @@ public sealed class UiTests : IAsyncLifetime
         await p.ClickAsync("#editor [data-act=close]");
         await p.Locator(".card", new() { HasText = "Hallo Welt" }).ClickAsync();
         Assert.True(await p.EvaluateAsync<bool>("() => { const a = document.activeElement; return a?.matches('#editor textarea.body') && a.selectionStart === a.value.length; }"));
+        await p.ClickAsync("#editor [data-act=close]");
+
+        // Persönlich „Tastatur beim Öffnen“ aus: bestehende Notiz ohne Fokus, neue Notiz weiter mit
+        await p.ClickAsync("#settingsBtn");
+        await p.Locator("#settings [data-sec=me]").WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await p.EvalOnSelectorAsync("#settings [data-sec=me]", "d => d.open = true");
+        await p.Locator("#prefOpenKeyboard").UncheckAsync();
+        await p.WaitForTimeoutAsync(500);
+        await p.ClickAsync("#settings [data-close]");
+        await p.Locator(".card", new() { HasText = "Hallo Welt" }).ClickAsync();
+        Assert.False(await p.EvaluateAsync<bool>("() => !!document.activeElement?.closest('#editor input, #editor textarea')"));
+        await p.ClickAsync("#editor [data-act=close]");
+        await p.ClickAsync("#newText");
+        Assert.True(await p.EvaluateAsync<bool>("() => document.activeElement?.matches('#editor textarea.body')"));
         Assert.Empty(errors);
     }
 

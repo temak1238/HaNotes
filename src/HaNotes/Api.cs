@@ -11,7 +11,7 @@ public record CountInput(int Delta);
 public record OrderInput(List<long> ItemIds, List<long?>? ParentIds);
 public record FamilyInput(List<string>? UserIds);
 public record MainShoppingInput(long NoteId);
-public record PrefsInput(bool? ShopAreas);
+public record PrefsInput(bool? ShopAreas, bool? OpenKeyboard);
 
 public static class Api
 {
@@ -44,6 +44,7 @@ public static class Api
         {
             var u = IngressAuth.User(ctx);
             if (input.ShopAreas is { } areas) db.SetSetting($"pref:{u.Id}:shop_areas", areas ? "1" : "0");
+            if (input.OpenKeyboard is { } kb) db.SetSetting($"pref:{u.Id}:open_keyboard", kb ? "1" : "0");
             return Results.NoContent();
         });
 
@@ -61,7 +62,12 @@ public static class Api
                 // Familie, HA-Freigaben und OpenTodo-Verbindung werden dann in HA eingestellt
                 haManaged = ha.ManagedByHa(),
                 // Persönliche Ansicht: Einkaufsliste nach Ladenbereichen (Standard) oder als einfache Liste
-                prefs = new { shopAreas = db.GetSetting($"pref:{u.Id}:shop_areas") != "0" },
+                // Tastatur beim Öffnen bestehender Notizen (Standard an; aus = nur anschauen, Tippen erst nach Antippen)
+                prefs = new
+                {
+                    shopAreas = db.GetSetting($"pref:{u.Id}:shop_areas") != "0",
+                    openKeyboard = db.GetSetting($"pref:{u.Id}:open_keyboard") != "0",
+                },
             });
         });
 

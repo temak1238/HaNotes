@@ -49,7 +49,9 @@ export async function openEditor(existing, type = 'text', labels = [], { groupSe
   }
   render();
   dlg.showModal();
-  focusStart(note());
+  // Persönlich „Tastatur beim Öffnen“ aus: bestehende Notizen nur anzeigen; neue bekommen den Cursor trotzdem
+  if (existing && store.me?.prefs?.openKeyboard === false) document.activeElement?.blur();
+  else focusStart(note());
 }
 
 /**
