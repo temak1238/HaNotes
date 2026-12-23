@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.14
+
+- Gruppen in Einkaufslisten und gruppierten Listen (z. B. Läden) lassen sich mit Tipp auf die Überschrift einklappen;
+  eingeklappt steht dort die Anzahl der offenen Einträge. Gespeichert pro Person und Liste, gilt auf allen Geräten
+
 ## 0.9.13
 
 - Übersicht als echtes Masonry-Raster wie in Keep: Karten werden zeilenweise links → rechts verteilt. Vorher füllten

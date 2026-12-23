@@ -12,10 +12,16 @@ public record OrderInput(List<long> ItemIds, List<long?>? ParentIds);
 public record FamilyInput(List<string>? UserIds);
 public record MainShoppingInput(long NoteId);
 public record PrefsInput(bool? ShopAreas, bool? OpenKeyboard);
+public record CollapsedInput(long NoteId, long GroupId, bool Collapsed);
 
 public static class Api
 {
     private const int MaxTitle = 500, MaxBody = 100_000, MaxItem = 2_000, MaxLabels = 20, MaxLabel = 40, MaxItems = 1_000, MaxCounterName = 60, MaxCounters = 50;
+
+    private const int MaxCollapsed = 500;
+    private static readonly Lock CollapsedLock = new();
+    private static string[] Collapsed(Db db, string userId) =>
+        (db.GetSetting($"pref:{userId}:collapsed") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
 
     private static string? Origin(HttpContext ctx) => ctx.Request.Headers["X-Client-Id"].FirstOrDefault();
 
@@ -48,6 +54,20 @@ public static class Api
             return Results.NoContent();
         });
 
+        // Eingeklappte Gruppen: je Person und Liste („<Notiz>:<Gruppe>“, Gruppe 0 = ohne Zuordnung)
+        api.MapPut("/me/collapsed", (HttpContext ctx, Db db, CollapsedInput input) =>
+        {
+            var u = IngressAuth.User(ctx);
+            var entry = $"{input.NoteId}:{input.GroupId}";
+            lock (CollapsedLock) // schnell nacheinander getippte Gruppen dürfen sich nicht überschreiben
+            {
+                var list = Collapsed(db, u.Id).Where(x => x != entry).ToList();
+                if (input.Collapsed) list.Add(entry);
+                db.SetSetting($"pref:{u.Id}:collapsed", list.Count == 0 ? null : string.Join(',', list.TakeLast(MaxCollapsed)));
+            }
+            return Results.NoContent();
+        });
+
         api.MapGet("/me", async (HttpContext ctx, FamilyService family, MainShopping main, HaIntegration ha, Db db) =>
         {
             var u = IngressAuth.User(ctx);
@@ -67,6 +87,7 @@ public static class Api
                 {
                     shopAreas = db.GetSetting($"pref:{u.Id}:shop_areas") != "0",
                     openKeyboard = db.GetSetting($"pref:{u.Id}:open_keyboard") != "0",
+                    collapsed = Collapsed(db, u.Id),
                 },
             });
         });

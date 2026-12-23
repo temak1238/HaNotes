@@ -28,6 +28,8 @@ const note = () => cur && (cur.id ? store.notes.get(cur.id) : cur.draft);
 const flatShop = n => n?.type === 'shopping' && store.me?.prefs?.shopAreas === false;
 // Ziehen und Einrücken: normale Listen und Einkaufslisten (mit und ohne Gruppen)
 const treeList = n => n?.type === 'list' || n?.type === 'shopping';
+// Eingeklappte Gruppen: persönlich, je Liste (Entwürfe haben noch keine Id → dort nicht einklappbar)
+const isCollapsed = catId => !!cur?.id && !!store.me?.prefs?.collapsed?.includes(`${cur.id}:${catId ?? 0}`);
 const isEmpty = n => !n.title.trim() && !n.body.trim() && !n.items.length && !n.counters.length && !n.attachments?.length;
 
 export async function openEditor(existing, type = 'text', labels = [], { groupSetId = null } = {}) {
@@ -171,6 +173,27 @@ function suggestHtml() {
   return sugg.list.map(s => `<button type="button" class="sugg" data-sugg="${esc(s.text)}">${s.categoryId && catBadge(s.categoryId) ? catBadge(s.categoryId) + ' ' : ''}${esc(s.text)}</button>`).join('');
 }
 
+/** Gruppen-Überschrift zum Ein-/Ausklappen; eingeklappt mit Anzahl der offenen Einträge. */
+function catHead(catId, label, count) {
+  if (!cur.id) return `<h4 class="cat-title">${label}</h4>`;
+  const shut = isCollapsed(catId);
+  return `<h4 class="cat-title ${shut ? 'collapsed' : ''}"><button type="button" class="cat-toggle" data-collapse="${catId ?? 0}"
+    aria-expanded="${!shut}" title="${shut ? 'Ausklappen' : 'Einklappen'}">${icon('chevron', 16)}<span>${label}</span>${shut && count ? `<span class="cat-count">${count}</span>` : ''}</button></h4>`;
+}
+
+async function toggleGroup(catId) {
+  const me = store.me, noteId = cur.id, key = `${noteId}:${catId}`;
+  const set = on => {
+    const rest = (me.prefs?.collapsed ?? []).filter(x => x !== key);
+    me.prefs = { ...me.prefs, collapsed: on ? [...rest, key] : rest };
+    render();
+  };
+  const collapsed = !isCollapsed(catId);
+  set(collapsed); // sofort zeigen, dann speichern
+  try { await api('me/collapsed', { method: 'PUT', body: { noteId, groupId: catId, collapsed } }); }
+  catch (e) { set(!collapsed); toast('Ansicht nicht gespeichert: ' + e.message); }
+}
+
 function listBody(n) {
   const shop = n.type === 'shopping';
   let openHtml, doneHtml, doneCount;
@@ -185,7 +208,9 @@ function listBody(n) {
     const withKids = i => itemRow(i, 'shopping', { sortable: true }) + (kids.get(i.id) ?? []).map(ch => itemRow(ch, 'shopping', { child: true, sortable: true })).join('');
     // Alle Ladenbereiche zeigen – auch leere –, jeder mit eigener Eingabezeile (Artikel direkt ins „Kühlregal“)
     const grouped = new Map(groupByCategory(roots, set).map(g => [g.categoryId, g.items]));
-    const block = catId => `<h4 class="cat-title">${title(catId)}</h4>
+    const size = catId => (grouped.get(catId) ?? []).reduce((s, i) => s + 1 + (kids.get(i.id)?.length ?? 0), 0);
+    // Eingeklappt blendet nur das CSS aus: Die Reihenfolge wird beim Ziehen aus dem DOM gelesen (structureFromDom)
+    const block = catId => `${catHead(catId, title(catId), size(catId))}
         <ul class="open" data-cat="${catId ?? 0}">${(grouped.get(catId) ?? []).map(withKids).join('')}</ul>
         <div class="add-row group-add">＋ <input class="add-in-group" data-addcat="${catId ?? 0}" placeholder="In ${esc(catId === null ? 'Ohne Zuordnung' : catName(catId))} eintragen" maxlength="2000" enterkeyhint="enter"></div>`;
     openHtml = (set?.groups ?? []).map(g => block(g.id)).join('') + (grouped.has(null) ? block(null) : '');
@@ -203,7 +228,8 @@ function listBody(n) {
       const byRoot = new Map(openNodes.map(x => [x.item.id, x]));
       // Alle Gruppen zeigen – auch leere –, jede mit eigener Eingabezeile (Eintrag direkt unter „Filme“)
       const grouped = new Map(groupByCategory(openNodes.map(x => x.item), set).map(g => [g.categoryId, g.items]));
-      const block = (catId, label) => `<h4 class="cat-title">${label}</h4>
+      const size = catId => (grouped.get(catId) ?? []).reduce((s, i) => s + 1 + byRoot.get(i.id).children.length, 0);
+      const block = (catId, label) => `${catHead(catId, label, size(catId))}
         <ul class="open" data-cat="${catId ?? 0}">${rows((grouped.get(catId) ?? []).map(i => byRoot.get(i.id)))}</ul>
         <div class="add-row group-add">＋ <input class="add-in-group" data-addcat="${catId ?? 0}" placeholder="In ${esc(catId === null ? 'Ohne Gruppe' : catName(catId))} eintragen" maxlength="2000" enterkeyhint="enter"></div>`;
       openHtml = set.groups.map(g => block(g.id, title(g.id))).join('')
@@ -461,6 +487,8 @@ dlg.addEventListener('click', async e => {
   if (del) return deleteItem(Number(del.closest('li.item').dataset.item));
   const sg = t.closest('[data-sugg]');
   if (sg) { await addItem(sg.dataset.sugg); fetchSuggest(dlg.querySelector('.add-row input:not(.add-in-group)')?.value.trim() ?? ''); return; }
+  const fold = t.closest('[data-collapse]');
+  if (fold) return toggleGroup(Number(fold.dataset.collapse));
   const catBtn = t.closest('button[data-cat]');
   if (catBtn) {
     const item = note().items.find(i => i.id === Number(catBtn.dataset.cat));

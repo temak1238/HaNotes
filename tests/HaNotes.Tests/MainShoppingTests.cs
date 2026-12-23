@@ -12,6 +12,23 @@ public class ShoppingViewTests : IDisposable
     public void Dispose() => _app.Dispose();
 
     [Fact]
+    public async Task Eingeklappte_Gruppen_sind_persoenlich_und_je_Liste()
+    {
+        var anna = _app.Client(Anna);
+        static async Task<string[]> Get(HttpClient c) => JsonDocument.Parse(await c.GetStringAsync("api/me")).RootElement
+            .GetProperty("prefs").GetProperty("collapsed").EnumerateArray().Select(x => x.GetString()!).Order().ToArray();
+        Task Put(long note, long group, bool on) => anna.PutAsJsonAsync("api/me/collapsed", new { noteId = note, groupId = group, collapsed = on });
+
+        Assert.Empty(await Get(anna));
+        await Task.WhenAll(Put(1, 3, true), Put(1, 0, true), Put(2, 3, true)); // gleichzeitig: nichts geht verloren
+        await Put(1, 3, true); // doppelt → ein Eintrag
+        Assert.Equal(["1:0", "1:3", "2:3"], await Get(anna));
+        Assert.Empty(await Get(_app.Client(Ben)));
+        await Put(1, 3, false);
+        Assert.Equal(["1:0", "2:3"], await Get(anna));
+    }
+
+    [Fact]
     public async Task Ansicht_ohne_Ladenbereiche_ist_persoenlich_und_erlaubt_Unterpunkte()
     {
         var anna = _app.Client(Anna);

@@ -268,6 +268,29 @@ public sealed class UiTests : IAsyncLifetime
         await p.WaitForFunctionAsync($"() => ({CatOf("milch")})() === 'dm'");
         await Assertions.Expect(p.Locator("#editor .cat-title .badge").First).ToHaveTextAsync("A"); // Kürzel statt Emoji
 
+        // Einklappen: Artikel und Eingabezeile weg, Anzahl an der Überschrift; bleibt nach Neuladen
+        ILocator Head(string name) => p.Locator("#editor .cat-title", new() { HasText = name });
+        ILocator Item(string name) => p.Locator("#editor li.item", new() { Has = p.Locator($"input[value='{name}' i]") });
+        await Head("dm").Locator("button").ClickAsync();
+        await Assertions.Expect(Item("milch")).ToBeHiddenAsync();
+        await Assertions.Expect(p.Locator("#editor .add-in-group[placeholder='In dm eintragen']")).ToBeHiddenAsync();
+        await Assertions.Expect(Head("dm").Locator(".cat-count")).ToHaveTextAsync("2");
+        await p.WaitForFunctionAsync("async () => (await (await fetch('api/me')).json()).prefs.collapsed.length === 1");
+        await p.ScreenshotAsync(new() { Path = Path.Combine(ShotDir, "eingeklappt.png") });
+        await p.ReloadAsync();
+        await p.Locator(".card", new() { HasText = "Einkaufsliste" }).ClickAsync();
+        await Assertions.Expect(Item("milch")).ToBeHiddenAsync();
+        // Auf den eingeklappten Laden ziehen: landet dort, die ausgeblendeten Artikel bleiben erhalten
+        var aldiAdd = p.Locator("#editor .add-in-group[placeholder='In Aldi eintragen']");
+        await aldiAdd.FillAsync("Käse"); await aldiAdd.PressAsync("Enter");
+        await Assertions.Expect(Item("käse")).ToBeVisibleAsync();
+        await DragTo("käse", Head("dm"));
+        await p.WaitForFunctionAsync($"() => ({CatOf("käse")})() === 'dm'");
+        await Assertions.Expect(Head("dm").Locator(".cat-count")).ToHaveTextAsync("3");
+        // Wieder ausklappen
+        await Head("dm").Locator("button").ClickAsync();
+        await Assertions.Expect(p.Locator("#editor ul.open li.item:visible")).ToHaveCountAsync(3);
+
         // Wieder öffnen: Cursor steht in der Zeile „Artikel hinzufügen“, nicht im Titel
         await p.ClickAsync("#editor [data-act=close]");
         await p.Locator(".card", new() { HasText = "Einkaufsliste" }).ClickAsync();
