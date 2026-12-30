@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.16
+
+- Auch normale Listen mit Gruppen zeigen „Ohne Gruppe“ jetzt ganz oben – im Editor, in der Übersicht und auf der
+  Dashboard-Karte
+
 ## 0.9.15
 
 - Einkaufslisten: „Ohne Zuordnung“ steht jetzt ganz oben, vor dem ersten Laden – im Editor, in der Übersicht und auf der

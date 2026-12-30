@@ -163,8 +163,7 @@ class HaNotesCard extends HTMLElement {
         return its.length ? `<div class="group">${badge(g.icon, g.name)} ${esc(g.name)}</div>${its.map(withSubs).join('')}` : '';
       }).join('');
       const rest = tops.filter(i => !known.has(i.categoryId));
-      const restHtml = rest.length ? `<div class="group">Ohne Zuordnung</div>${rest.map(withSubs).join('')}` : '';
-      list = n.type === 'shopping' ? restHtml + list : list + restHtml; // Einkaufsliste: nicht zugeordnete zuerst
+      if (rest.length) list = `<div class="group">Ohne Zuordnung</div>${rest.map(withSubs).join('')}` + list; // zuerst, wie im Editor
     } else {
       list = open.map(row).join('');
     }

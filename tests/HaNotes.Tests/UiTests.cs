@@ -506,7 +506,7 @@ public sealed class UiTests : IAsyncLifetime
         await p.FillAsync("#editor input.title", "Schauen");
         var add = p.Locator("#editor .add-row input:not(.add-in-group)");
         foreach (var t in new[] { "Dark", "Inception" }) { await add.FillAsync(t); await add.PressAsync("Enter"); }
-        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["F Filme", "S Serien", "Ohne Gruppe"]);
+        await Assertions.Expect(p.Locator("#editor .cat-title")).ToHaveTextAsync(["Ohne Gruppe", "F Filme", "S Serien"]);
 
         // Gruppen im Entwurf zuweisen (noch nichts gespeichert), dann speichern
         ILocator Row(string t) => p.Locator("#editor li.item", new() { Has = p.Locator($"input.text[value='{t}']") });

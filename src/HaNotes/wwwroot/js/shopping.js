@@ -31,7 +31,7 @@ export const catTitle = id => [catBadge(id), esc(catName(id))].filter(Boolean).j
 /** Gruppierung einer Notiz (Einkaufsliste: die gewählte, z. B. „Läden“, sonst die Ladenbereiche). */
 export const noteSet = n => n.type === 'shopping' ? (setById(n.groupSetId) ?? shopSet()) : setById(n.groupSetId);
 
-/** Einträge nach Gruppe in der Reihenfolge der Gruppierung, ohne Gruppe am Ende. */
+/** Einträge nach Gruppe in der Reihenfolge der Gruppierung, ohne Gruppe zuerst. */
 export function groupByCategory(items, set = shopSet()) {
   const order = new Map((set?.groups ?? []).map((c, i) => [c.id, i]));
   const groups = new Map();
@@ -41,13 +41,9 @@ export function groupByCategory(items, set = shopSet()) {
     groups.get(k).push(i);
   }
   return [...groups.entries()]
-    .sort(([a], [b]) => (a === null ? 1e9 : order.get(a)) - (b === null ? 1e9 : order.get(b)))
+    .sort(([a], [b]) => (a === null ? -1 : order.get(a)) - (b === null ? -1 : order.get(b)))
     .map(([categoryId, list]) => ({ categoryId, items: list }));
 }
 
-/** Für Karten: offene Einträge in Gruppen-Reihenfolge; restFirst = ohne Zuordnung zuerst (Einkaufslisten, wie im Editor). */
-export function sortForShop(items, set = shopSet(), restFirst = false) {
-  const groups = groupByCategory(items, set);
-  if (restFirst && groups.at(-1)?.categoryId === null) groups.unshift(groups.pop());
-  return groups.flatMap(g => g.items);
-}
+/** Für Karten: offene Einträge in Gruppen-Reihenfolge, ohne Gruppe zuerst (wie im Editor). */
+export const sortForShop = (items, set = shopSet()) => groupByCategory(items, set).flatMap(g => g.items);

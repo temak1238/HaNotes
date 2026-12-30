@@ -233,8 +233,8 @@ function listBody(n) {
       const block = (catId, label) => `${catHead(catId, label, size(catId))}
         <ul class="open" data-cat="${catId ?? 0}">${rows((grouped.get(catId) ?? []).map(i => byRoot.get(i.id)))}</ul>
         <div class="add-row group-add">＋ <input class="add-in-group" data-addcat="${catId ?? 0}" placeholder="In ${esc(catId === null ? 'Ohne Gruppe' : catName(catId))} eintragen" maxlength="2000" enterkeyhint="enter"></div>`;
-      openHtml = set.groups.map(g => block(g.id, title(g.id))).join('')
-        + (grouped.has(null) ? block(null, title(null)) : '');
+      openHtml = (grouped.has(null) ? block(null, title(null)) : '')
+        + set.groups.map(g => block(g.id, title(g.id))).join('');
     } else openHtml = `<ul class="open">${rows(openNodes)}</ul>`;
     doneHtml = rows(doneNodes);
     doneCount = flatten(doneNodes).length;

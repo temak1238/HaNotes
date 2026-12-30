@@ -58,7 +58,7 @@ function card(n) {
     if (shop && !flat) {
       const items = n.items.filter(i => !i.done);
       const roots = items.filter(i => i.parentId == null || !items.some(p => p.id === i.parentId));
-      open = sortForShop(roots, set, true).flatMap(r => [r, ...items.filter(c => c.parentId === r.id)]);
+      open = sortForShop(roots, set).flatMap(r => [r, ...items.filter(c => c.parentId === r.id)]);
     } else {
       const nodes = buildTree(n.items).filter(x => !x.item.done);
       const byRoot = new Map(nodes.map(x => [x.item.id, x]));
