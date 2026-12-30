@@ -74,16 +74,20 @@ export function applyTheme() {
     const v = names.map(n => cs.getPropertyValue(n).trim()).find(Boolean);
     if (v) vars[own] = v; else root.style.removeProperty(own);
   }
+  // Hell/Dunkel für die Notizfarben: Die Textfarbe entscheidet, denn auf den Notizen muss der Text lesbar sein.
+  // HAs darkMode taugt nur als Rückfall – bei dunklen Themes ohne „modes“ meldet HA hell.
+  const textDark = vars['--text'] ? isDark(vars['--text']) : null;
+  let dark = textDark === null ? null : !textDark;
+  if (dark === null) try { dark = window.parent.document.querySelector('home-assistant')?.hass?.themes?.darkMode ?? null; } catch { /* egal */ }
+  if (typeof dark !== 'boolean') dark = vars['--bg'] ? isDark(vars['--bg']) : null;
+  if (typeof dark === 'boolean') vars.theme = dark ? 'dark' : 'light';
+  // Halbdurchsichtiger Theme-Hintergrund läge sonst auf Weiß und würde grau
+  if (vars['--bg']) vars['--bg'] = opaque(vars['--bg'], dark ? '#111111' : '#ffffff') ?? vars['--bg'];
   const bg = vars['--bg'] ?? getComputedStyle(root).getPropertyValue('--bg').trim();
   const dlg = DIALOG.map(n => cs.getPropertyValue(n).trim()).find(Boolean) ?? vars['--surface'];
   vars['--dialog-bg'] = (dlg && opaque(dlg, bg)) || bg;
   // Ohne Hintergrundbild: Karten deckend machen (durchsichtige Karten auf einfarbigem Grund wirken leer)
   if (!vars['--page-bg'] && vars['--surface']) vars['--surface'] = opaque(vars['--surface'], bg) ?? vars['--surface'];
-  // Hell/Dunkel: HA weiß es selbst; sonst an der Hintergrundfarbe erkennen (für die Notizfarben)
-  let dark = null;
-  try { dark = window.parent.document.querySelector('home-assistant')?.hass?.themes?.darkMode ?? null; } catch { /* egal */ }
-  if (typeof dark !== 'boolean') dark = isDark(bg);
-  if (typeof dark === 'boolean') vars.theme = dark ? 'dark' : 'light';
   setVars(vars);
   // Für den nächsten Start merken: index.html setzt das sofort, bevor etwas gezeichnet wird
   try { localStorage.setItem(CACHE, JSON.stringify(vars)); } catch { /* egal */ }

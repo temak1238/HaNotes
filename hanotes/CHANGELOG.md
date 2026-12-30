@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.18
+
+- Theme-Übernahme robuster: Ob helle oder dunkle Notizfarben passen, entscheidet jetzt die Textfarbe des HA-Themes. Bei
+  dunklen Themes ohne eigene Hell/Dunkel-Angabe standen sonst helle Texte auf hellen Notizen
+- Themes mit halbdurchsichtigem Hintergrund wirken nicht mehr grau
+
 ## 0.9.17
 
 - Einkaufsliste: Vorschläge früherer Artikel erscheinen erst ab dem ersten Buchstaben – vorher sahen sie beim Öffnen aus
