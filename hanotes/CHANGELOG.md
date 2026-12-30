@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.15
+
+- Einkaufslisten: „Ohne Zuordnung“ steht jetzt ganz oben, vor dem ersten Laden – im Editor, in der Übersicht und auf der
+  Dashboard-Karte
+
 ## 0.9.14
 
 - Gruppen in Einkaufslisten und gruppierten Listen (z. B. Läden) lassen sich mit Tipp auf die Überschrift einklappen;

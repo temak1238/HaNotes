@@ -238,12 +238,12 @@ public sealed class UiTests : IAsyncLifetime
         await aldi.FillAsync("Butter"); await aldi.PressAsync("Enter");
         var add = p.Locator("#editor .add-row input:not(.add-in-group)");
         await add.FillAsync("Milch"); await add.PressAsync("Enter");
-        await Assertions.Expect(p.Locator("#editor .cat-title").Last).ToHaveTextAsync("Ohne Zuordnung");
+        await Assertions.Expect(p.Locator("#editor .cat-title").First).ToHaveTextAsync("Ohne Zuordnung");
         await p.Locator("#editor li.item", new() { Has = p.Locator("input[value='Butter']") }).Locator(".del").ClickAsync(new() { Force = true });
         await add.FillAsync("butter"); await add.PressAsync("Enter");
         await Assertions.Expect(p.Locator("#editor ul.open li.item")).ToHaveCountAsync(2);
         var texts = await ItemTexts(p);
-        Assert.True(texts.SequenceEqual(["butter", "Milch"]) || texts.SequenceEqual(["Butter", "Milch"]), string.Join(",", texts)); // Butter wieder bei Aldi (gelernt), Milch ohne Zuordnung
+        Assert.True(texts.SequenceEqual(["Milch", "butter"]) || texts.SequenceEqual(["Milch", "Butter"]), string.Join(",", texts)); // Butter wieder bei Aldi (gelernt), Milch ohne Zuordnung
 
         // Griffe zum Sortieren auch in der gruppierten Einkaufsliste
         await Assertions.Expect(p.Locator("#editor ul.open li.item .handle")).ToHaveCountAsync(2);
@@ -338,9 +338,10 @@ public sealed class UiTests : IAsyncLifetime
             await add.PressAsync("Enter");
         }
         await Assertions.Expect(p.Locator("#editor li.item")).ToHaveCountAsync(3);
-        // Reihenfolge = Weg durch den Laden; nicht erkannte Artikel unter „Ohne Zuordnung“ am Ende
-        Assert.Equal(["Bananen", "Milch", "Hundefutter"], await ItemTexts(p));
-        await Assertions.Expect(p.Locator("#editor .cat-title").Last).ToHaveTextAsync("Ohne Zuordnung");
+        // Reihenfolge = Weg durch den Laden; nicht erkannte Artikel unter „Ohne Zuordnung“ ganz oben
+        Assert.Equal(["Hundefutter", "Bananen", "Milch"], await ItemTexts(p));
+        Assert.Equal(["Hundefutter", "Bananen", "Milch"], await p.Locator("#pinnedGrid .card li > span:not(.ci), #grid .card li > span:not(.ci)").AllTextContentsAsync()); // Kachel gleich
+        await Assertions.Expect(p.Locator("#editor .cat-title").First).ToHaveTextAsync("Ohne Zuordnung");
 
         // Duplikat
         await add.FillAsync("milch");

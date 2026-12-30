@@ -213,7 +213,8 @@ function listBody(n) {
     const block = catId => `${catHead(catId, title(catId), size(catId))}
         <ul class="open" data-cat="${catId ?? 0}">${(grouped.get(catId) ?? []).map(withKids).join('')}</ul>
         <div class="add-row group-add">＋ <input class="add-in-group" data-addcat="${catId ?? 0}" placeholder="In ${esc(catId === null ? 'Ohne Zuordnung' : catName(catId))} eintragen" maxlength="2000" enterkeyhint="enter"></div>`;
-    openHtml = (set?.groups ?? []).map(g => block(g.id)).join('') + (grouped.has(null) ? block(null) : '');
+    // Nicht zugeordnete Artikel zuerst – sie sollen auffallen und nicht unter allen Läden verschwinden
+    openHtml = (grouped.has(null) ? block(null) : '') + (set?.groups ?? []).map(g => block(g.id)).join('');
     doneHtml = done.map(i => itemRow(i, 'shopping')).join('');
     doneCount = done.length;
   } else {

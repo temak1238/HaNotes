@@ -45,5 +45,9 @@ export function groupByCategory(items, set = shopSet()) {
     .map(([categoryId, list]) => ({ categoryId, items: list }));
 }
 
-/** Für Karten: offene Artikel in Gruppen-Reihenfolge. */
-export const sortForShop = (items, set = shopSet()) => groupByCategory(items, set).flatMap(g => g.items);
+/** Für Karten: offene Einträge in Gruppen-Reihenfolge; restFirst = ohne Zuordnung zuerst (Einkaufslisten, wie im Editor). */
+export function sortForShop(items, set = shopSet(), restFirst = false) {
+  const groups = groupByCategory(items, set);
+  if (restFirst && groups.at(-1)?.categoryId === null) groups.unshift(groups.pop());
+  return groups.flatMap(g => g.items);
+}
