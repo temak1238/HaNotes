@@ -170,7 +170,7 @@ function shareText(n) {
 
 function suggestHtml() {
   if (!sugg.visible || !sugg.list.length) return '';
-  return sugg.list.map(s => `<button type="button" class="sugg" data-sugg="${esc(s.text)}">${s.categoryId && catBadge(s.categoryId) ? catBadge(s.categoryId) + ' ' : ''}${esc(s.text)}</button>`).join('');
+  return sugg.list.map(s => `<span class="sugg"><button type="button" data-sugg="${esc(s.text)}">${s.categoryId && catBadge(s.categoryId) ? catBadge(s.categoryId) + ' ' : ''}${esc(s.text)}</button><button type="button" class="sugg-del" data-forget="${esc(s.text)}" title="Nicht mehr vorschlagen" aria-label="${esc(s.text)} nicht mehr vorschlagen">✕</button></span>`).join('');
 }
 
 /** Gruppen-Überschrift zum Ein-/Ausklappen; eingeklappt mit Anzahl der offenen Einträge. */
@@ -373,19 +373,42 @@ function autosize(ta) {
 
 // ---------- Vorschläge (Einkaufsliste) ----------
 
-const fetchSuggest = debounce(async q => {
-  if (!cur?.id || note()?.type !== 'shopping') return;
+function drawSuggest() {
+  const box = dlg.querySelector('.suggest');
+  if (box) box.innerHTML = suggestHtml();
+}
+
+const loadSuggest = debounce(async q => {
+  if (!cur?.id || note()?.type !== 'shopping' || sugg.q !== q) return;
+  const mine = sugg;
   try {
-    sugg.list = await api(`notes/${cur.id}/suggestions?q=${encodeURIComponent(q)}`);
-    const box = dlg.querySelector('.suggest');
-    if (box) box.innerHTML = suggestHtml();
+    const list = await api(`notes/${cur.id}/suggestions?q=${encodeURIComponent(q)}`);
+    if (sugg !== mine || sugg.q !== q) return; // inzwischen weitergetippt, eingetragen oder andere Notiz
+    sugg.list = list;
+    drawSuggest();
   } catch { /* Vorschläge sind optional */ }
 }, 150);
 
+/** Vorschläge erst ab dem ersten Buchstaben – ohne Eingabe sähen sie aus wie Einträge der Liste. */
+function fetchSuggest(q) {
+  sugg.q = q;
+  if (q) return loadSuggest(q);
+  loadSuggest.cancel();
+  sugg.list = [];
+  drawSuggest();
+}
+
+async function forgetSuggest(text) {
+  try {
+    await api(`notes/${cur.id}/suggestions?text=${encodeURIComponent(text)}`, { method: 'DELETE' });
+    toast(`„${text}“ wird nicht mehr vorgeschlagen.`);
+    if (cur) fetchSuggest(sugg.q ?? '');
+  } catch (e) { toast('Fehler: ' + e.message); }
+}
+
 function showSuggest(on) {
   sugg.visible = on;
-  const box = dlg.querySelector('.suggest');
-  if (box) box.innerHTML = suggestHtml();
+  drawSuggest();
 }
 
 dlg.addEventListener('focusin', e => {
@@ -397,7 +420,7 @@ dlg.addEventListener('focusout', e => {
   }, 150);
 });
 // Vorschlag antippen, ohne dass das Eingabefeld den Fokus verliert (Tastatur bleibt offen)
-dlg.addEventListener('pointerdown', e => { if (e.target.closest('[data-sugg]')) e.preventDefault(); });
+dlg.addEventListener('pointerdown', e => { if (e.target.closest('.sugg')) e.preventDefault(); });
 
 // ---------- Eingaben ----------
 
@@ -466,10 +489,10 @@ dlg.addEventListener('keydown', async e => {
     const text = t.value.trim();
     if (!text) return;
     t.value = '';
+    fetchSuggest('');
     const cat = t.dataset.addcat; // Zeile einer Gruppe → genau dort eintragen
     await addItem(text, cat != null ? Number(cat) : null);
     dlg.querySelector(cat != null ? `.add-in-group[data-addcat="${cat}"]` : '.add-row input:not(.add-in-group)')?.focus();
-    fetchSuggest('');
   } else if (e.key === 'Enter' && t.matches('li.item input.text, input.cname')) {
     e.preventDefault();
     dlg.querySelector('.add-row input:not(.add-in-group)')?.focus(); // „change“ beim Verlassen speichert
@@ -487,7 +510,15 @@ dlg.addEventListener('click', async e => {
   const del = t.closest('li.item .del');
   if (del) return deleteItem(Number(del.closest('li.item').dataset.item));
   const sg = t.closest('[data-sugg]');
-  if (sg) { await addItem(sg.dataset.sugg); fetchSuggest(dlg.querySelector('.add-row input:not(.add-in-group)')?.value.trim() ?? ''); return; }
+  if (sg) {
+    // Angefangene Eingabe gehört zum Vorschlag → leeren, sonst trägt Enter sie zusätzlich ein
+    const input = dlg.querySelector('.add-row input:not(.add-in-group)');
+    if (input) input.value = '';
+    fetchSuggest('');
+    return addItem(sg.dataset.sugg);
+  }
+  const forget = t.closest('[data-forget]');
+  if (forget) return forgetSuggest(forget.dataset.forget);
   const fold = t.closest('[data-collapse]');
   if (fold) return toggleGroup(Number(fold.dataset.collapse));
   const catBtn = t.closest('button[data-cat]');

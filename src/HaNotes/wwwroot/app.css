@@ -167,8 +167,10 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .editor.type-shopping li.item input[type=checkbox] { margin-left: 2px; }
 .editor .suggest { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 8px 26px; }
 .editor .suggest:empty { display: none; }
-.sugg { border: 1px solid var(--border); background: transparent; border-radius: 16px; padding: 5px 12px; font-size: .88rem; }
-.sugg:hover { background: rgba(127,127,127,.12); }
+.sugg { display: inline-flex; align-items: stretch; border: 1px solid var(--border); border-radius: 16px; font-size: .88rem; overflow: hidden; }
+.sugg button { border: none; background: transparent; padding: 5px 4px 5px 12px; font: inherit; color: inherit; }
+.sugg button.sugg-del { padding: 5px 11px 5px 8px; color: var(--muted); font-size: .78rem; }
+.sugg button:hover { background: rgba(127,127,127,.12); }
 .card .ci { margin-left: auto; font-size: .8rem; opacity: .8; }
 .editor .qty { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--border); border-radius: 16px; }
 .editor .qbtn { width: 30px; height: 30px; border: none; background: none; font-size: 1.1rem; line-height: 1; touch-action: manipulation; user-select: none; }

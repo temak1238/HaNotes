@@ -203,6 +203,14 @@ public static class Api
             return Results.Ok(store.Suggestions(id, q ?? ""));
         });
 
+        // Vorschlag vergessen (z. B. Tippfehler) – gilt für alle, die die Liste nutzen; erneutes Eintragen merkt ihn wieder
+        api.MapDelete("/notes/{id:long}/suggestions", async (HttpContext ctx, FamilyService family, NoteStore store, long id, string text) =>
+        {
+            if (!store.CanSee(await ViewerAsync(ctx, family), id)) return Results.NotFound();
+            store.ForgetSuggestion(id, text);
+            return Results.NoContent();
+        });
+
         api.MapPatch("/notes/{id:long}/items/{itemId:long}", async (HttpContext ctx, FamilyService family, NoteStore store, CategoryStore cats, LiveHub hub, long id, long itemId, ItemInput input) =>
         {
             var v = await ViewerAsync(ctx, family);

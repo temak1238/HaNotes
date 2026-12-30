@@ -574,6 +574,12 @@ public sealed class NoteStore(Db db)
             ON CONFLICT(note_id, key) DO UPDATE SET text = @text, uses = uses + 1, last_used = @t
             """, new { id, key = Shopping.Key(text), text, t = Db.Now() }, tx);
 
+    public void ForgetSuggestion(long id, string text)
+    {
+        using var c = db.Open();
+        c.Execute("DELETE FROM item_history WHERE note_id = @id AND key = @key", new { id, key = Shopping.Key(text) });
+    }
+
     /// <summary>Vorschläge aus früheren Einträgen dieser Liste, ohne die gerade offenen Artikel.</summary>
     public List<Suggestion> Suggestions(long id, string query, int max = 12)
     {

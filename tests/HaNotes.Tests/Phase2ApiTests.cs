@@ -166,6 +166,16 @@ public class Phase2ApiTests : IDisposable
 
         var all = (await c.GetFromJsonAsync<List<Suggestion>>($"api/notes/{note.Id}/suggestions"))!;
         Assert.Equal(["Mehl", "Milch"], all.Select(s => s.Text).Order());
+        // Vergessen: weg aus den Vorschlägen dieser Liste, der Rest bleibt
+        var forgetId = (await (await c.PostAsJsonAsync("api/notes", new { type = "shopping", title = "Vergessen" })).Content.ReadFromJsonAsync<NoteDto>())!.Id;
+        foreach (var t in new[] { "Kösse & Co", "Käse" })
+        {
+            var it = (await (await c.PostAsJsonAsync($"api/notes/{forgetId}/items", new { text = t })).Content.ReadFromJsonAsync<ItemDto>())!;
+            (await c.DeleteAsync($"api/notes/{forgetId}/items/{it.Id}")).EnsureSuccessStatusCode();
+        }
+        (await c.DeleteAsync($"api/notes/{forgetId}/suggestions?text={Uri.EscapeDataString("Kösse & Co")}")).EnsureSuccessStatusCode();
+        Assert.Equal(["Käse"], (await c.GetFromJsonAsync<List<Suggestion>>($"api/notes/{forgetId}/suggestions"))!.Select(s => s.Text));
+
         var m = (await c.GetFromJsonAsync<List<Suggestion>>($"api/notes/{note.Id}/suggestions?q=mi"))!;
         Assert.Equal("Milch", Assert.Single(m).Text);
         Assert.Equal("Kühlregal", await Cat(m[0].CategoryId));
@@ -248,5 +258,6 @@ public class Phase2ApiTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await ben.PostAsJsonAsync($"api/notes/{note.Id}/counters/{note.Counters[0].Id}/count", new { delta = 1 })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ben.GetAsync($"api/notes/{note.Id}/history")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ben.GetAsync($"api/notes/{note.Id}/suggestions")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await ben.DeleteAsync($"api/notes/{note.Id}/suggestions?text=x")).StatusCode);
     }
 }

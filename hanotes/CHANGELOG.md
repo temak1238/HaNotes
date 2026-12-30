@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.17
+
+- Einkaufsliste: Vorschläge früherer Artikel erscheinen erst ab dem ersten Buchstaben – vorher sahen sie beim Öffnen aus
+  wie Einträge der Liste
+- Vorschläge lassen sich mit ✕ löschen (z. B. Tippfehler); trägt man den Artikel wieder ein, wird er wieder gemerkt
+- Nach dem Antippen eines Vorschlags ist das Eingabefeld leer
+
 ## 0.9.16
 
 - Auch normale Listen mit Gruppen zeigen „Ohne Gruppe“ jetzt ganz oben – im Editor, in der Übersicht und auf der
