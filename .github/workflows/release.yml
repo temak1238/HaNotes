@@ -1,5 +1,5 @@
 # Release: Tag v<Version> pushen →
-#   1. Versionen prüfen (csproj = config.yaml = manifest.json = Tag), Tests (ohne Oberflächen-Tests, die brauchen Edge)
+#   1. Versionen prüfen (csproj = config.yaml = manifest.json = Tag), Tests
 #   2. App bauen, Add-on-Image für amd64 + aarch64 nach ghcr.io/temak1238/hanotes (HA lädt es nur noch)
 #   3. GitHub-Release (der Marketplace/HACS installiert die Integration aus custom_components/ dieses Tags)
 name: Release
@@ -36,7 +36,7 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Tests
-        run: dotnet test HaNotes.slnx --nologo --filter "FullyQualifiedName!~UiTests"
+        run: dotnet test HaNotes.slnx --nologo
 
       - name: App bauen
         run: dotnet publish src/HaNotes -c Release -o hanotes/app --nologo

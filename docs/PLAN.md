@@ -60,7 +60,7 @@ Anmeldung komplett über Home Assistant (Ingress), kein eigenes Login.
 - Live-Abgleich per WebSocket, Meldungen nur an Berechtigte; nach Rückkehr aus dem Hintergrund wird neu geladen.
 - Design folgt dem HA-Hell/Dunkel-Modus.
 - Oberfläche ohne Build-Werkzeug (ES-Module), weil kein Node.js installiert ist.
-- Tests: 11 API-Tests + 1 Oberflächentest (Playwright mit installiertem Edge, zwei Benutzer, Live-Abgleich).
+- Tests: xUnit gegen API und Server. Die Oberflächentests (Playwright mit Edge) sind seit 2026-12-30 entfernt – keinen Browser automatisiert starten.
   `dotnet test` im Repo-Stamm.
 - Offen: Test mit echtem Nicht-Admin-Konto in HA, Familie in HA festlegen.
 

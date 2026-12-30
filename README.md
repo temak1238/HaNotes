@@ -56,7 +56,7 @@ Welche Notizen Home Assistant sieht (To-do-Listen, Dashboard-Karte), legst du in
 ## Entwicklung
 
 - Backend: ASP.NET Core (.NET 10), SQLite; Oberfläche: JavaScript-Module ohne Build-Schritt
-- `src/HaNotes` – App, `tests/` – Tests (xUnit, Playwright), `hanotes/` – Add-on, `custom_components/hanotes` – Integration
+- `src/HaNotes` – App, `tests/` – Tests (xUnit), `hanotes/` – Add-on, `custom_components/hanotes` – Integration
 - `dotnet test` – alle Tests; `tools/Deploy-Local.ps1` – Entwicklungsstand als lokales Add-on auf ein HA spielen
 - Release: Version in `HaNotes.csproj`, `hanotes/config.yaml` und `manifest.json` hochzählen, `hanotes/CHANGELOG.md`
   ergänzen, Tag `v<Version>` pushen – GitHub Actions baut das Image und den Release.
