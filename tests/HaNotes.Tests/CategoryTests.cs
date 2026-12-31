@@ -106,6 +106,8 @@ public class CategoryMigrationTests
                     CREATE TABLE note_items (id INTEGER PRIMARY KEY AUTOINCREMENT, note_id INTEGER NOT NULL, text TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0,
                         position REAL NOT NULL, category TEXT NULL, qty INTEGER NOT NULL DEFAULT 1);
                     CREATE TABLE category_map (key TEXT PRIMARY KEY, category TEXT NOT NULL);
+                    CREATE TABLE item_history (note_id INTEGER NOT NULL, key TEXT NOT NULL, text TEXT NOT NULL, uses INTEGER NOT NULL DEFAULT 0,
+                        last_used TEXT NOT NULL, PRIMARY KEY (note_id, key));
                     INSERT INTO users VALUES ('u', 'u', 'U', 'x', 'x');
                     INSERT INTO notes (owner_id, title, body, created, updated, type) VALUES ('u', 'E', '', 'x', 'x', 'shopping');
                     INSERT INTO note_items (note_id, text, position, category) VALUES (1, 'Butter', 0, 'Kühlregal'), (1, 'Schraube', 1, NULL);

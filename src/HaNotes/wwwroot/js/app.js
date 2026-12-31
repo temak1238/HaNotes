@@ -7,7 +7,7 @@ import { watchViewport } from './viewport.js';
 import { icon, applyIcons } from './icons.js';
 import { buildTree } from './tree.js';
 import { sortForShop, catBadge, catName, noteSet } from './shopping.js';
-import { tap, shownValue, shownQty } from './counter.js';
+import { tap, shownValue } from './counter.js';
 import { initTheme, applyTheme } from './theme.js';
 import { cardAttachmentHtml, cardClipHtml } from './attachments.js';
 
@@ -67,7 +67,7 @@ function card(n) {
     }
     const done = n.items.filter(i => i.done).length;
     content = `<ul class="items">${open.slice(0, 10).map(i =>
-      `<li class="${i.parentId != null ? 'child' : ''}"><button class="chk" data-check="${i.id}" title="Abhaken" aria-label="Abhaken"></button><span>${shop && shownQty(i) > 1 ? `<b class="q">${shownQty(i)}×</b> ` : ''}${esc(i.text)}</span>${set && i.categoryId && catBadge(i.categoryId) ? `<span class="ci" title="${esc(catName(i.categoryId))}">${catBadge(i.categoryId)}</span>` : ''}</li>`).join('')}</ul>`;
+      `<li class="${i.parentId != null ? 'child' : ''}"><button class="chk" data-check="${i.id}" title="Abhaken" aria-label="Abhaken"></button><span>${esc(i.text)}${shop && i.amountLabel ? ` <span class="q">${esc(i.amountLabel)}</span>` : ''}</span>${set && i.categoryId && catBadge(i.categoryId) ? `<span class="ci" title="${esc(catName(i.categoryId))}">${catBadge(i.categoryId)}</span>` : ''}</li>`).join('')}</ul>`;
     const more = [];
     if (open.length > 10) more.push(`+ ${open.length - 10} weitere`);
     if (done) more.push(`${done} ${shop ? 'im Wagen' : 'erledigt'}`);

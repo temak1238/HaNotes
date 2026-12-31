@@ -105,6 +105,33 @@ export function categoryDialog(set, currentId) {
     });
 }
 
+/**
+ * Menge eines Artikels der Einkaufsliste ändern: „3“, „400 g“, „2 Dosen“, leer = keine Angabe.
+ * −/+ ändern die Zahl am Anfang (g und ml in 50er-, kg und l in halben Schritten). Ergebnis: Text oder null.
+ */
+export function amountDialog(article, current) {
+  return show(`<h3>${esc(article)}</h3>
+    <div class="amount-row"><button type="button" class="btn" data-step="-1" aria-label="weniger">−</button>
+      <input type="text" id="amount" value="${esc(current)}" placeholder="Menge" maxlength="60" autocomplete="off" enterkeyhint="done">
+      <button type="button" class="btn" data-step="1" aria-label="mehr">+</button></div>
+    <p class="muted">Zum Beispiel 3, 400 g oder 2 Dosen. Leer = keine Angabe.</p>
+    <div class="actions"><button type="button" class="btn" data-cancel>Abbrechen</button><button class="btn primary" data-ok>Übernehmen</button></div>`,
+    (d, finish) => {
+      const input = d.querySelector('#amount');
+      d.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', e => {
+        e.preventDefault();
+        const m = /^\s*(\d+(?:[.,]\d+)?)?\s*([^\d+×]*)$/.exec(input.value);
+        if (!m) return; // gemischte Menge („400 g + 1 Packung“): nur von Hand
+        const unit = m[2].trim();
+        const step = /^(g|ml)$/i.test(unit) ? 50 : /^(kg|l)$/i.test(unit) ? 0.5 : 1;
+        // Ohne Angabe ist es ein Stück: + macht daraus zwei
+        const value = (m[1] ? Number(m[1].replace(',', '.')) : 1) + step * Number(b.dataset.step);
+        input.value = value <= 0 || (!unit && value <= 1) ? '' : `${String(Math.round(value * 1000) / 1000).replace('.', ',')} ${unit}`.trim();
+      }));
+      d.querySelector('[data-ok]').addEventListener('click', e => { e.preventDefault(); finish(input.value.trim()); });
+    });
+}
+
 /** Gruppierung einer normalen Liste wählen. Ergebnis: Gruppierungs-ID, 0 (keine), 'manage' oder null. */
 /** allowNone = false: Einkaufsliste (immer gruppiert – Ladenbereiche oder z. B. „Läden“). */
 export function groupSetDialog(currentId, { allowNone = true } = {}) {

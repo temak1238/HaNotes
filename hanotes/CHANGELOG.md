@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0
+
+- **Eigenes Mengenfeld auf der Einkaufsliste:** Der Artikel steht vorne, die Menge dezent daneben („Mehl  400 g“). Antippen
+  ändert sie; möglich sind Stückzahlen, Gewichte, Liter und Packungen wie „2 Dosen“
+- **Mengen werden addiert:** Kommt zu 400 g Mehl noch 200 g dazu, stehen dort 600 g, ab 1000 g in kg. Was sich nicht
+  zusammenrechnen lässt, steht nebeneinander („400 g + 1 Packung“)
+- Küchenmaße wie EL, TL oder Prise fallen weg – auf der Liste steht nur der Artikel
+- Eintippen wie bisher: „Milch“, „3 Milch“, „500 g Hack“, neu auch „Hack 500 g“ und „6x 1,5 l Wasser“
+- Vorhandene Einträge und Vorschläge werden beim Update automatisch umgestellt
+- Dashboard-Karte zeigt die Menge ebenfalls getrennt (Integration mit aktualisieren)
+
 ## 0.9.20
 
 - Rezept-Apps (z. B. Cook Mode auf dem Küchen-Tablet) übergeben Menge und Artikel jetzt getrennt: „400 g Mehl“ kommt ohne

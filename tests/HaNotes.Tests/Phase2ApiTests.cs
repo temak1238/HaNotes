@@ -36,55 +36,123 @@ public class ShoppingKeyTests
     public void Kategorie_aus_Startwoerterbuch(string key, string? category) => Assert.Equal(category, Shopping.Guess(key));
 }
 
-public class QuantityParseTests
+public class AmountTests
 {
     [Theory]
-    [InlineData("4x Butter", 4, "Butter", true)]
-    [InlineData("4 Butter", 4, "Butter", true)]
-    [InlineData("4 x Butter", 4, "Butter", true)]
-    [InlineData("3 Stück Gurken", 3, "Gurken", true)]
-    [InlineData("Butter x4", 4, "Butter", true)]
-    [InlineData("Gurken 3x", 3, "Gurken", true)]
-    [InlineData("500 g Hack", 1, "500 g Hack", false)]
-    [InlineData("1,5 l Cola", 1, "1,5 l Cola", false)]
-    [InlineData("2 kg Kartoffeln", 1, "2 kg Kartoffeln", false)]
-    [InlineData("Mehl", 1, "Mehl", false)]
-    [InlineData("7up", 1, "7up", false)]
-    [InlineData("0 Butter", 1, "0 Butter", false)]
-    [InlineData("400 Gramm Mehl", 1, "400 g Mehl", false)]
-    [InlineData("400 Gramm Mehl, gesiebt", 1, "400 g Mehl, gesiebt", false)]
-    [InlineData("1,5 Liter Milch", 1, "1,5 l Milch", false)]
-    [InlineData("750 Milliliter Milch", 1, "750 ml Milch", false)]
-    [InlineData("1 Kilogramm Kartoffeln", 1, "1 kg Kartoffeln", false)]
-    [InlineData("2 EL Öl", 1, "2 EL Öl", false)]
-    [InlineData("1 Prise Salz", 1, "1 Prise Salz", false)]
-    [InlineData("3 Zehen Knoblauch", 1, "3 Zehen Knoblauch", false)]
-    [InlineData("1 ½ TL Zimt", 1, "1 ½ TL Zimt", false)]
-    [InlineData("1 1/2 Zwiebeln", 1, "1 1/2 Zwiebeln", false)]
-    [InlineData("2 Dosen Tomaten", 2, "Dosen Tomaten", true)]
-    [InlineData("8 Tassen", 8, "Tassen", true)]
-    [InlineData("3 Elstar", 3, "Elstar", true)]
-    [InlineData("2 Grammatikhefte", 2, "Grammatikhefte", true)]
-    public void Menge_aus_Eingabe(string input, int qty, string text, bool explicitQty) =>
-        Assert.Equal((qty, text, explicitQty), Shopping.ParseQuantity(input));
-}
+    [InlineData("4x Butter", 4, "", "Butter")]
+    [InlineData("4 Butter", 4, "", "Butter")]
+    [InlineData("4 x Butter", 4, "", "Butter")]
+    [InlineData("3 Stück Gurken", 3, "", "Gurken")]
+    [InlineData("Butter x4", 4, "", "Butter")]
+    [InlineData("Gurken 3x", 3, "", "Gurken")]
+    [InlineData("3 Stück Ei", 3, "", "Eier")]
+    [InlineData("8 Tassen", 8, "", "Tassen")]
+    [InlineData("3 Elstar", 3, "", "Elstar")]
+    [InlineData("2 Grammatikhefte", 2, "", "Grammatikhefte")]
+    [InlineData("500 g Hack", 1, "500 g", "Hack")]
+    [InlineData("Hack 500g", 1, "500 g", "Hack")]
+    [InlineData("1,5 l Cola", 1, "1,5 l", "Cola")]
+    [InlineData("1.5 l Cola", 1, "1,5 l", "Cola")]
+    [InlineData("400 Gramm Mehl", 1, "400 g", "Mehl")]
+    [InlineData("750 Milliliter Milch", 1, "750 ml", "Milch")]
+    [InlineData("20 cl Sahne", 1, "200 ml", "Sahne")]
+    [InlineData("10–15 g Hefe", 1, "15 g", "Hefe")]
+    [InlineData("1 1/2 kg Kartoffeln", 1, "1,5 kg", "Kartoffeln")]
+    [InlineData("Mehl Type 405 1 kg", 1, "1 kg", "Mehl Type 405")]
+    [InlineData("2 Dosen Tomaten", 1, "2 Dosen", "Tomaten")]
+    [InlineData("2x Dose Tomaten", 1, "2 Dosen", "Tomaten")]
+    [InlineData("1 Packungen Nudeln", 1, "1 Packung", "Nudeln")]
+    [InlineData("3 Pck. Nudeln", 1, "3 Packungen", "Nudeln")]
+    [InlineData("½ Bund Petersilie", 1, "0,5 Bund", "Petersilie")]
+    [InlineData("6x 1,5 l Wasser", 1, "6 × 1,5 l", "Wasser")]
+    [InlineData("2 Cola 1,5 l", 1, "2 × 1,5 l", "Cola")]
+    [InlineData("1x 500 g Hack", 1, "500 g", "Hack")]
+    [InlineData("Mehl (400 g + 1 Packung)", 1, "400 g + 1 Packung", "Mehl")]
+    [InlineData("Mehl (400 g + 3)", 3, "400 g", "Mehl")]
+    public void Eingabe_mit_Menge(string input, int qty, string amount, string text) =>
+        Assert.Equal(new ParsedItem(qty, amount, text, true), Amounts.Parse(input));
 
-public class ItemDescriptionTests
-{
+    [Theory]
+    [InlineData("Mehl", "Mehl")]
+    [InlineData("7up", "7up")]
+    [InlineData("0 Butter", "0 Butter")]
+    [InlineData("500 g", "500 g")]
+    [InlineData("1 1/2 Zwiebeln", "1 1/2 Zwiebeln")]
+    [InlineData("Milch 3,5 %", "Milch 3,5 %")]
+    [InlineData("Windeln (4)", "Windeln (4)")]
+    [InlineData("Sand (Hamtaro)", "Sand (Hamtaro)")]
+    [InlineData("Käse, Gouda", "Käse, Gouda")]
+    // Küchenmaße: nur der Artikel zählt
+    [InlineData("1 Prise Salz", "Salz")]
+    [InlineData("2 EL Öl", "Öl")]
+    [InlineData("1 ½ TL Zimt", "Zimt")]
+    [InlineData("3 Zehen Knoblauch", "Knoblauch")]
+    public void Eingabe_ohne_Menge(string input, string text) =>
+        Assert.Equal(new ParsedItem(1, "", text, false), Amounts.Parse(input));
+
+    [Theory]
+    [InlineData("400 g Mehl", "200 g Mehl", "600 g")]
+    [InlineData("400 g Mehl", "800 g Mehl", "1,2 kg")]
+    [InlineData("1 kg Mehl", "250 g Mehl", "1,25 kg")]
+    [InlineData("750 ml Milch", "1 l Milch", "1,75 l")]
+    [InlineData("400 g Mehl", "1 Packung Mehl", "400 g + 1 Packung")]
+    [InlineData("1 Dose Mais", "2 Dosen Mais", "3 Dosen")]
+    [InlineData("400 g Mehl", "3 Mehl", "400 g + 3")]
+    [InlineData("Mehl", "400 g Mehl", "400 g")]
+    [InlineData("2 Milch", "3 Milch", "5")]
+    [InlineData("Milch", "1x Milch", "2")]
+    [InlineData("6x 1,5 l Wasser", "2x 1,5 l Wasser", "8 × 1,5 l")]
+    public void Mengen_addieren(string first, string second, string label)
+    {
+        var a = Amounts.Parse(first);
+        var (qty, amount) = Amounts.Sum(a.Qty, a.Amount, Amounts.Parse(second));
+        Assert.Equal(label, Amounts.Label(qty, amount));
+    }
+
+    [Theory]
+    [InlineData(1, "", "Milch", "Milch")]
+    [InlineData(3, "", "Milch", "3× Milch")]
+    [InlineData(1, "400 g", "Mehl", "400 g Mehl")]
+    [InlineData(1, "2 Dosen", "Tomaten", "2 Dosen Tomaten")]
+    [InlineData(1, "6 × 1,5 l", "Wasser", "6 × 1,5 l Wasser")]
+    [InlineData(1, "400 g + 1 Packung", "Mehl", "Mehl (400 g + 1 Packung)")]
+    [InlineData(3, "400 g", "Mehl", "Mehl (400 g + 3)")]
+    [InlineData(1, "2 Eimer", "Farbe", "Farbe (2 Eimer)")]
+    public void Ein_Text_fuer_HA_und_zurueck(int qty, string amount, string text, string expected)
+    {
+        Assert.Equal(expected, Amounts.Compose(qty, amount, text));
+        Assert.Equal((qty, amount, text), (Amounts.Parse(expected).Qty, Amounts.Parse(expected).Amount, Amounts.Parse(expected).Text));
+    }
+
+    [Theory]
+    [InlineData("", 1, "")]
+    [InlineData("3", 3, "")]
+    [InlineData("400g", 1, "400 g")]
+    [InlineData("400 g + 200 g", 1, "600 g")]
+    [InlineData("2 eimer", 1, "2 eimer")]
+    [InlineData("6 x 1,5 l", 1, "6 × 1,5 l")]
+    public void Mengenfeld(string input, int qty, string amount) => Assert.Equal((qty, amount), Amounts.Read(input));
+
+    [Theory]
+    [InlineData("viel")]
+    [InlineData("0")]
+    [InlineData("400 g oder mehr")]
+    public void Mengenfeld_unverstaendlich(string input) => Assert.Null(Amounts.Read(input));
+
     [Theory]
     [InlineData("Mehl", "400 g, wer mag, kann Vollkornmehl verwenden", "400 g Mehl")]
-    [InlineData("Ei", "3 Stück, Größe L", "3 Stück Ei")]
+    [InlineData("Eier", "3 Stück, Größe L", "3× Eier")]
     [InlineData("Milch", "1,5 l", "1,5 l Milch")]
-    [InlineData("Salz", "1 Prise", "1 Prise Salz")]
-    [InlineData("Zwiebeln", "2", "2 Zwiebeln")]
-    [InlineData("Zimt", "½ TL, gemahlen", "½ TL Zimt")]
-    [InlineData("Tofu", "200 g, 1 Packung, geräuchert", "200 g Tofu")]
+    [InlineData("Salz", "1 Prise", "Salz")]
+    [InlineData("Zwiebeln", "1,5", "2× Zwiebeln")]
+    [InlineData("Zimt", "½ TL, gemahlen", "Zimt")]
+    [InlineData("Tofu", "200 g, 1 Packung, geräuchert", "Tofu (200 g + 1 Packung)")]
     [InlineData("Käse", "gerieben, zum Bestreuen", "Käse, gerieben, zum Bestreuen")]
     [InlineData("Bohnen", "2 Stunden vorher einweichen", "Bohnen, 2 Stunden vorher einweichen")]
     [InlineData("Brot", "", "Brot")]
     [InlineData("Brot", null, "Brot")]
-    public void Beschreibung_wird_Menge_oder_Zusatz(string text, string? description, string expected) =>
-        Assert.Equal(expected, Shopping.WithDescription(text, description));
+    public void Beschreibung_aus_Rezept_Apps(string text, string? description, string expected) =>
+        Assert.Equal(expected, Amounts.WithDescription(text, description));
 }
 
 public class Phase2ApiTests : IDisposable
@@ -96,10 +164,39 @@ public class Phase2ApiTests : IDisposable
         var id = (await c.CreateAsync(new { type = "shopping", title = "Einkauf" })).Id;
         var mehl = await Add(c, id, "400 Gramm Mehl, zum Backen der Kartoffeln");
         var nur = await Add(c, id, "Reis");
-        Assert.Equal("400 g Mehl, zum Backen der Kartoffeln", mehl.Text);
-        Assert.Equal(1, mehl.Qty);
+        Assert.Equal(("Mehl, zum Backen der Kartoffeln", "400 g"), (mehl.Text, mehl.Amount));
         Assert.NotNull(mehl.CategoryId);
         Assert.Equal(nur.CategoryId, mehl.CategoryId); // Vorrat, nicht Obst & Gemüse
+    }
+
+    [Fact]
+    public async Task Mengenfeld_addieren_aendern_und_umwandeln()
+    {
+        var c = _app.Client(Anna);
+        var id = (await c.CreateAsync(new { type = "shopping", title = "Einkauf", items = new[] { new { text = "400 g Mehl", done = false } } })).Id;
+        async Task<ItemDto> Mehl() => Assert.Single((await c.GetFromJsonAsync<NoteDto>($"api/notes/{id}"))!.Items, i => i.Text == "Mehl");
+
+        var more = await Add(c, id, "200 g Mehl");
+        Assert.Equal(("increased", "600 g"), (more.Result, more.Amount));
+        Assert.Equal("exists", (await Add(c, id, "1 EL Mehl")).Result);
+        Assert.Equal("600 g", (await Mehl()).AmountLabel);
+
+        async Task<HttpStatusCode> Patch(object body) => (await c.PatchAsJsonAsync($"api/notes/{id}/items/{more.Id}", body)).StatusCode;
+        Assert.Equal(HttpStatusCode.NoContent, await Patch(new { amount = "2 kg" }));
+        Assert.Equal("2 kg", (await Mehl()).AmountLabel);
+        Assert.Equal(HttpStatusCode.BadRequest, await Patch(new { amount = "ganz viel" }));
+        Assert.Equal(HttpStatusCode.NoContent, await Patch(new { done = false })); // Menge bleibt
+        Assert.Equal("2 kg", (await Mehl()).AmountLabel);
+        Assert.Equal(HttpStatusCode.NoContent, await Patch(new { amount = "3" }));
+        Assert.Equal((3, ""), ((await Mehl()).Qty, (await Mehl()).Amount));
+        Assert.Equal(HttpStatusCode.NoContent, await Patch(new { amount = "" }));
+        Assert.Equal("", (await Mehl()).AmountLabel);
+
+        Assert.Equal(HttpStatusCode.NoContent, await Patch(new { amount = "500 g" }));
+        (await c.PatchAsJsonAsync($"api/notes/{id}", new { type = "list" })).EnsureSuccessStatusCode();
+        Assert.Equal("500 g Mehl", Assert.Single((await c.GetFromJsonAsync<NoteDto>($"api/notes/{id}"))!.Items).Text);
+        (await c.PatchAsJsonAsync($"api/notes/{id}", new { type = "shopping" })).EnsureSuccessStatusCode();
+        Assert.Equal("500 g", (await Mehl()).Amount);
     }
 
     private readonly TestApp _app = new();

@@ -49,6 +49,7 @@ public sealed class SyncItemRow
     public long? ParentId { get; set; }
     public string Text { get; set; } = "";
     public int Qty { get; set; } = 1;
+    public string Amount { get; set; } = "";
     public bool Done { get; set; }
     public long? CategoryId { get; set; }
     public double Position { get; set; }
@@ -122,7 +123,7 @@ public sealed class SyncStore(Db db)
     {
         using var c = db.Open();
         return c.Query<SyncItemRow>("""
-            SELECT i.id, i.parent_id, i.text, i.qty, i.done, i.category_id, i.position,
+            SELECT i.id, i.parent_id, i.text, i.qty, i.amount, i.done, i.category_id, i.position,
                    m.task_id, coalesce(m.last_done, 0) AS last_done, coalesce(m.last_title, '') AS last_title
             FROM note_items i LEFT JOIN sync_items m ON m.item_id = i.id
             WHERE i.note_id = @noteId ORDER BY i.position, i.id

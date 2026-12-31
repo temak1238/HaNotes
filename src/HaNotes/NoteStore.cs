@@ -35,7 +35,12 @@ public sealed class ItemDto
     public long? CategoryId { get; set; }
     /// <summary>Unterpunkt von (nur normale Listen, eine Ebene).</summary>
     public long? ParentId { get; set; }
+    /// <summary>Einkaufsliste: Stückzahl (1 = keine Angabe).</summary>
     public int Qty { get; set; } = 1;
+    /// <summary>Einkaufsliste: Maße und Packungen („400 g“, „2 Dosen“, „400 g + 1 Packung“).</summary>
+    public string Amount { get; set; } = "";
+    /// <summary>Menge zum Anzeigen neben dem Artikel („“, „3“, „400 g“).</summary>
+    public string AmountLabel => Amounts.Label(Qty, Amount);
     /// <summary>Nur beim Hinzufügen zur Einkaufsliste: added | exists | increased | revived.</summary>
     public string? Result { get; set; }
 }
@@ -141,7 +146,7 @@ public sealed class NoteStore(Db db)
     private static void Fill(SqliteConnection c, Viewer v, List<NoteDto> notes, string where, object p)
     {
         var byId = notes.ToDictionary(n => n.Id);
-        foreach (var it in c.Query<ItemDto>($"SELECT x.id, x.note_id, x.text, x.done, x.position, x.category_id, x.qty, x.parent_id FROM note_items x {where} ORDER BY x.position, x.id", p))
+        foreach (var it in c.Query<ItemDto>($"SELECT x.id, x.note_id, x.text, x.done, x.position, x.category_id, x.qty, x.amount, x.parent_id FROM note_items x {where} ORDER BY x.position, x.id", p))
             if (byId.TryGetValue(it.NoteId, out var n)) n.Items.Add(it);
         foreach (var ct in c.Query<CounterDto>($"SELECT x.id, x.note_id, x.name, x.value, x.position FROM counters x {where} ORDER BY x.position, x.id", p))
             if (byId.TryGetValue(ct.NoteId, out var n)) n.Counters.Add(ct);
@@ -189,12 +194,12 @@ public sealed class NoteStore(Db db)
         var created = new List<(long Id, bool IsRoot)>();
         foreach (var it in n.Items)
         {
-            var (qty, text, _) = shopping ? Shopping.ParseQuantity(it.Text) : (1, it.Text, false);
+            var (qty, amount, text, _) = shopping ? Amounts.Parse(it.Text) : new ParsedItem(1, "", it.Text, false);
             var category = groupSet is null ? null : it.CategoryId ?? CategoryFor(c, tx, groupSet, Shopping.Key(text));
             long? parent = n.Type == NoteTypes.List && it.ParentIndex is { } pi && pi >= 0 && pi < created.Count && created[pi].IsRoot
                 ? created[pi].Id : null;
-            var itemId = c.ExecuteScalar<long>("INSERT INTO note_items (note_id, text, done, position, category_id, qty, parent_id) VALUES (@id, @text, @Done, @pos, @category, @qty, @parent) RETURNING id",
-                new { id, text, it.Done, pos = pos++, category, qty, parent }, tx);
+            var itemId = c.ExecuteScalar<long>("INSERT INTO note_items (note_id, text, done, position, category_id, qty, amount, parent_id) VALUES (@id, @text, @Done, @pos, @category, @qty, @amount, @parent) RETURNING id",
+                new { id, text, it.Done, pos = pos++, category, qty, amount, parent }, tx);
             created.Add((itemId, parent is null));
             if (shopping) Remember(c, tx, id, text);
         }
@@ -258,12 +263,11 @@ public sealed class NoteStore(Db db)
         else if (NoteTypes.HasItems(current) && type == NoteTypes.Text)
         {
             // Baum: Oberpunkte (offene zuerst) jeweils gefolgt von ihren eingerückten Unterpunkten
-            var all = c.Query<(long Id, long? Parent, string Text, long Qty, bool Done, double Pos)>(
-                "SELECT id, parent_id, text, qty, done, position FROM note_items WHERE note_id = @id", new { id }, tx).ToList();
-            static string Fmt(string text, long qty) => qty > 1 ? $"{qty}× {text}" : text;
+            var all = c.Query<(long Id, long? Parent, string Text, long Qty, string Amount, bool Done, double Pos)>(
+                "SELECT id, parent_id, text, qty, amount, done, position FROM note_items WHERE note_id = @id", new { id }, tx).ToList();
             var lines = all.Where(x => x.Parent is null).OrderBy(x => x.Done).ThenBy(x => x.Pos).ThenBy(x => x.Id)
-                .SelectMany(r => new[] { Fmt(r.Text, r.Qty) }
-                    .Concat(all.Where(x => x.Parent == r.Id).OrderBy(x => x.Pos).ThenBy(x => x.Id).Select(ch => "  " + Fmt(ch.Text, ch.Qty))));
+                .SelectMany(r => new[] { Amounts.Compose((int)r.Qty, r.Amount, r.Text) }
+                    .Concat(all.Where(x => x.Parent == r.Id).OrderBy(x => x.Pos).ThenBy(x => x.Id).Select(ch => "  " + Amounts.Compose((int)ch.Qty, ch.Amount, ch.Text))));
             c.Execute("DELETE FROM note_items WHERE note_id = @id", new { id }, tx);
             c.Execute("UPDATE notes SET body = @body WHERE id = @id", new { id, body = string.Join('\n', lines) }, tx);
         }
@@ -277,16 +281,19 @@ public sealed class NoteStore(Db db)
             var shopCats = c.Query<long>("SELECT id FROM shop_categories WHERE set_id = @shop", new { shop }, tx).ToHashSet();
             foreach (var (itemId, raw, cat) in c.Query<(long, string, long?)>("SELECT id, text, category_id FROM note_items WHERE note_id = @id", new { id }, tx).ToList())
             {
-                var (qty, text, _) = Shopping.ParseQuantity(raw);
-                c.Execute("UPDATE note_items SET text = @text, qty = @qty, category_id = @cat WHERE id = @itemId",
-                    new { itemId, text, qty, cat = cat is { } k && shopCats.Contains(k) ? k : CategoryFor(c, tx, shop, Shopping.Key(text)) }, tx);
+                var (qty, amount, text, _) = Amounts.Parse(raw);
+                c.Execute("UPDATE note_items SET text = @text, qty = @qty, amount = @amount, category_id = @cat WHERE id = @itemId",
+                    new { itemId, text, qty, amount, cat = cat is { } k && shopCats.Contains(k) ? k : CategoryFor(c, tx, shop, Shopping.Key(text)) }, tx);
                 Remember(c, tx, id, text);
             }
         }
         else if (current == NoteTypes.ShoppingList && type == NoteTypes.List)
         {
             // Normale Listen kennen keine Menge → in den Text zurückschreiben
-            c.Execute("UPDATE note_items SET text = qty || '× ' || text, qty = 1 WHERE note_id = @id AND qty > 1", new { id }, tx);
+            foreach (var (itemId, text, qty, amount) in c.Query<(long, string, long, string)>(
+                         "SELECT id, text, qty, amount FROM note_items WHERE note_id = @id AND (qty > 1 OR amount <> '')", new { id }, tx).ToList())
+                c.Execute("UPDATE note_items SET text = @full, qty = 1, amount = '' WHERE id = @itemId",
+                    new { itemId, full = Amounts.Compose((int)qty, amount, text) }, tx);
         }
         c.Execute("UPDATE notes SET type = @type, updated = @t WHERE id = @id", new { id, type, t }, tx);
         tx.Commit();
@@ -358,25 +365,31 @@ public sealed class NoteStore(Db db)
         c.ExecuteScalar<double?>("SELECT max(position) FROM note_items WHERE note_id = @id", new { id }, tx) ?? -1;
 
     /// <param name="categoryId">null = unverändert, 0 = kein Bereich. Wird für den Artikel gelernt.</param>
-    /// <param name="qtyDelta">Menge atomar ändern (1 … 999).</param>
-    public bool UpdateItem(long id, long itemId, string? text, bool? done, long? categoryId = null, int? qtyDelta = null)
+    /// <param name="qtyDelta">Stückzahl atomar ändern (1 … 999).</param>
+    /// <param name="amount">Menge setzen wie im Mengenfeld eingegeben („3“, „400 g“, leer = keine); nur Einkaufsliste.</param>
+    public bool UpdateItem(long id, long itemId, string? text, bool? done, long? categoryId = null, int? qtyDelta = null, string? amount = null)
     {
         using var c = db.Open();
         using var tx = c.BeginTransaction();
         int? qtySet = null;
-        if (text is not null && c.ExecuteScalar<string>("SELECT type FROM notes WHERE id = @id", new { id }, tx) == NoteTypes.ShoppingList)
+        string? amountSet = null;
+        if ((text ?? amount) is not null && c.ExecuteScalar<string>("SELECT type FROM notes WHERE id = @id", new { id }, tx) == NoteTypes.ShoppingList)
         {
-            // „3x Butter“ im Textfeld setzt die Menge
-            var parsed = Shopping.ParseQuantity(text);
-            text = parsed.Text;
-            if (parsed.Explicit) qtySet = parsed.Qty;
+            if (text is not null)
+            {
+                // „3x Butter“ oder „500 g Hack“ im Textfeld setzt die Menge
+                var parsed = Amounts.Parse(text);
+                text = parsed.Text;
+                if (parsed.Explicit) (qtySet, amountSet) = (parsed.Qty, parsed.Amount);
+            }
+            if (amount is not null && Amounts.Read(amount) is { } read) (qtySet, amountSet) = (read.Qty, read.Amount);
         }
         var n = c.Execute("""
             UPDATE note_items SET text = coalesce(@text, text), done = coalesce(@done, done),
                 category_id = CASE WHEN @categoryId IS NULL THEN category_id WHEN @categoryId = 0 THEN NULL ELSE @categoryId END,
-                qty = max(1, min(@max, coalesce(@qtySet, qty) + coalesce(@qtyDelta, 0)))
+                qty = max(1, min(@max, coalesce(@qtySet, qty) + coalesce(@qtyDelta, 0))), amount = coalesce(@amountSet, amount)
             WHERE id = @itemId AND note_id = @id
-            """, new { id, itemId, text, done, categoryId, qtySet, qtyDelta, max = Shopping.MaxQty }, tx);
+            """, new { id, itemId, text, done, categoryId, qtySet, amountSet, qtyDelta, max = Shopping.MaxQty }, tx);
         if (n == 1)
         {
             if (categoryId is > 0)
@@ -463,7 +476,7 @@ public sealed class NoteStore(Db db)
     // ---------- Einkaufsliste ----------
 
     /// <summary>
-    /// Artikel hinzufügen ohne Duplikate: steht er offen auf der Liste → mit Mengenangabe („2x …“) wird die Menge erhöht
+    /// Artikel hinzufügen ohne Duplikate: steht er offen auf der Liste → mit Mengenangabe („2x …“, „400 g …“) wird addiert
     /// („increased“), ohne nur „exists“; ist er abgehakt → wieder offen mit der neuen Menge („revived“).
     /// Kategorie: gelernt (category_map) → Startwörterbuch → keine.
     /// </summary>
@@ -472,7 +485,8 @@ public sealed class NoteStore(Db db)
     {
         using var c = db.Open();
         using var tx = c.BeginTransaction();
-        var (qty, text, explicitQty) = Shopping.ParseQuantity(input);
+        var parsed = Amounts.Parse(input);
+        var (qty, amount, text, explicitQty) = parsed;
         var key = Shopping.Key(text);
         var shopSet = NoteSet(c, tx, id); // Gruppierung der Einkaufsliste: Ladenbereiche oder z. B. „Läden“
         if (categoryId is { } given && c.ExecuteScalar<long?>("SELECT set_id FROM shop_categories WHERE id = @given", new { given }, tx) != shopSet)
@@ -482,7 +496,7 @@ public sealed class NoteStore(Db db)
                 INSERT INTO category_map (set_id, key, category_id) VALUES (@shopSet, @key, @categoryId)
                 ON CONFLICT(set_id, key) DO UPDATE SET category_id = excluded.category_id
                 """, new { shopSet, key, categoryId }, tx);
-        var same = c.Query<ItemDto>("SELECT id, note_id, text, done, position, category_id, qty FROM note_items WHERE note_id = @id", new { id }, tx)
+        var same = c.Query<ItemDto>("SELECT id, note_id, text, done, position, category_id, qty, amount FROM note_items WHERE note_id = @id", new { id }, tx)
                     .Where(i => Shopping.Key(i.Text) == key).ToList();
         ItemDto result;
         if (same.FirstOrDefault(i => !i.Done) is { } open)
@@ -493,24 +507,24 @@ public sealed class NoteStore(Db db)
                 tx.Commit();
                 return open;
             }
-            open.Qty = Math.Min(Shopping.MaxQty, open.Qty + qty);
-            c.Execute("UPDATE note_items SET qty = @Qty WHERE id = @Id", open, tx);
+            (open.Qty, open.Amount) = Amounts.Sum(open.Qty, open.Amount, parsed);
+            c.Execute("UPDATE note_items SET qty = @Qty, amount = @Amount WHERE id = @Id", new { open.Qty, open.Amount, open.Id }, tx);
             open.Result = "increased";
             result = open;
         }
         else if (same.FirstOrDefault() is { } done)
         {
             var pos = MaxPos(c, tx, id) + 1;
-            c.Execute("UPDATE note_items SET done = 0, text = @text, position = @pos, qty = @qty WHERE id = @iid", new { iid = done.Id, text, pos, qty }, tx);
-            result = new ItemDto { Id = done.Id, NoteId = id, Text = text, Position = pos, CategoryId = done.CategoryId, Qty = qty, Result = "revived" };
+            c.Execute("UPDATE note_items SET done = 0, text = @text, position = @pos, qty = @qty, amount = @amount WHERE id = @iid", new { iid = done.Id, text, pos, qty, amount }, tx);
+            result = new ItemDto { Id = done.Id, NoteId = id, Text = text, Position = pos, CategoryId = done.CategoryId, Qty = qty, Amount = amount, Result = "revived" };
         }
         else
         {
             var pos = MaxPos(c, tx, id) + 1;
             var category = categoryId ?? CategoryFor(c, tx, shopSet, key);
-            var itemId = c.ExecuteScalar<long>("INSERT INTO note_items (note_id, text, done, position, category_id, qty) VALUES (@id, @text, 0, @pos, @category, @qty) RETURNING id",
-                new { id, text, pos, category, qty }, tx);
-            result = new ItemDto { Id = itemId, NoteId = id, Text = text, Position = pos, CategoryId = category, Qty = qty, Result = "added" };
+            var itemId = c.ExecuteScalar<long>("INSERT INTO note_items (note_id, text, done, position, category_id, qty, amount) VALUES (@id, @text, 0, @pos, @category, @qty, @amount) RETURNING id",
+                new { id, text, pos, category, qty, amount }, tx);
+            result = new ItemDto { Id = itemId, NoteId = id, Text = text, Position = pos, CategoryId = category, Qty = qty, Amount = amount, Result = "added" };
         }
         Remember(c, tx, id, text);
         Touch(c, tx, id);

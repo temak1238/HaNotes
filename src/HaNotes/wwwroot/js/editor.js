@@ -1,11 +1,11 @@
 import { api } from './api.js';
 import { store, put, drop, refresh, onChange, userName } from './store.js';
-import { shareDialog, labelsDialog, confirmDialog, categoryDialog, groupSetDialog, typeDialog } from './dialogs.js';
+import { shareDialog, labelsDialog, confirmDialog, categoryDialog, amountDialog, groupSetDialog, typeDialog } from './dialogs.js';
 import { openSettings } from './settings.js';
 import { catBadge, catName, catTitle, groupByCategory, noteSet } from './shopping.js';
 import { icon } from './icons.js';
 import { buildTree, flatten, syncDoneLocal } from './tree.js';
-import { tap, shownValue, tapQty, shownQty } from './counter.js';
+import { tap, shownValue } from './counter.js';
 import { $, esc, debounce, toast, COLORS, COLOR_NAMES, relTime } from './util.js';
 import { attachmentsHtml, pickFiles, uploadFiles, openViewer } from './attachments.js';
 
@@ -152,10 +152,11 @@ function itemRow(i, kind, { child = false, drag = !i.done, grouped = false, flat
   const shop = kind === 'shopping';
   const cat = ((shop && !flat) || grouped) && !i.done && !child
     ? `<button type="button" class="cat-btn" data-cat="${i.id}" title="Gruppe: ${esc(catName(i.categoryId))}">${(i.categoryId && catBadge(i.categoryId)) || icon('layers', 16)}</button>` : '';
-  const q = shop ? shownQty(i) : 1;
-  const qty = !shop ? ''
-    : i.done ? (q > 1 ? `<span class="qty-done">${q}×</span>` : '')
-    : `<span class="qty"><button type="button" class="qbtn" data-qty="-1" aria-label="weniger" ${q <= 1 ? 'disabled' : ''}>−</button><b class="qval">${q}</b><button type="button" class="qbtn" data-qty="1" aria-label="mehr">+</button></span>`;
+  const q = shop ? i.amountLabel : '';
+  // Neue Notiz (noch nicht gespeichert): die Menge steht bis zum Speichern im Text
+  const qty = !shop || !cur.id ? ''
+    : i.done ? (q ? `<span class="qty-done">${esc(q)}</span>` : '')
+    : `<button type="button" class="qty ${q ? '' : 'none'}" data-amount="${i.id}" title="Menge ändern" aria-label="Menge${q ? ' ' + esc(q) : ''} ändern">${q ? esc(q) : '+'}</button>`;
   return `<li class="item ${i.done ? 'done' : ''} ${child ? 'child' : ''}" data-item="${i.id}">
     ${handle}<input type="checkbox" ${i.done ? 'checked' : ''} aria-label="erledigt">
     <input class="text" value="${esc(i.text)}" maxlength="2000">
@@ -531,8 +532,13 @@ dlg.addEventListener('click', async e => {
     if (cat !== null) await setItem(item.id, { categoryId: cat });
     return;
   }
-  const qbtn = t.closest('[data-qty]');
-  if (qbtn) return tapQty(cur.id, Number(qbtn.closest('li.item').dataset.item), Number(qbtn.dataset.qty));
+  const qbtn = t.closest('button[data-amount]');
+  if (qbtn) {
+    const item = note().items.find(i => i.id === Number(qbtn.dataset.amount));
+    const amount = item && await amountDialog(item.text, item.amountLabel);
+    if (item && amount !== null && amount !== item.amountLabel) await setItem(item.id, { amount });
+    return;
+  }
   const delta = t.closest('[data-delta]');
   if (delta) return tap(cur.id, Number(delta.closest('li.counter').dataset.counter), Number(delta.dataset.delta));
   const delCounter = t.closest('[data-delcounter]');
@@ -653,8 +659,8 @@ async function addItem(text, categoryId = null) {
     return;
   }
   const r = await op(() => api(`notes/${cur.id}/items`, { method: 'POST', body: { text, categoryId: categoryId || null } }));
-  if (r?.result === 'exists') toast(`„${r.text}“ steht schon auf der Liste – Menge mit + erhöhen.`);
-  else if (r?.result === 'increased') toast(`${r.text}: jetzt ${r.qty}×`);
+  if (r?.result === 'exists') toast(`„${r.text}“ steht schon auf der Liste.`);
+  else if (r?.result === 'increased') toast(`${r.text}: jetzt ${r.amountLabel}`);
   else if (r?.result === 'revived') toast(`„${r.text}“ ist wieder auf der Liste.`);
 }
 

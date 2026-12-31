@@ -172,12 +172,15 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
 .sugg button.sugg-del { padding: 5px 11px 5px 8px; color: var(--muted); font-size: .78rem; }
 .sugg button:hover { background: rgba(127,127,127,.12); }
 .card .ci { margin-left: auto; font-size: .8rem; opacity: .8; }
-.editor .qty { display: inline-flex; align-items: center; flex: none; border: 1px solid var(--border); border-radius: 16px; }
-.editor .qbtn { width: 30px; height: 30px; border: none; background: none; font-size: 1.1rem; line-height: 1; touch-action: manipulation; user-select: none; }
-.editor .qbtn:disabled { opacity: .3; cursor: default; }
-.editor .qval { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
+.editor .qty { flex: none; max-width: 45%; min-width: 34px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 16px;
+  background: none; color: var(--muted); font: inherit; font-size: .88rem; font-variant-numeric: tabular-nums; }
+.editor .qty:hover { background: rgba(127,127,127,.12); }
+.editor .qty.none { border-color: transparent; opacity: .55; }
+.amount-row { display: flex; align-items: center; gap: 8px; }
+.amount-row input { flex: 1; min-width: 0; text-align: center; font-size: 1.1rem; }
+.amount-row .btn { font-size: 1.3rem; line-height: 1; padding: 8px 14px; border: 1px solid var(--border); touch-action: manipulation; }
 .editor .qty-done { color: var(--muted); font-size: .85rem; flex: none; }
-.card .q { font-weight: 600; }
+.card .q { color: var(--muted); font-size: .88em; white-space: nowrap; }
 
 /* Zähler */
 .editor ul.counters li.counter { display: flex; align-items: center; gap: 6px; padding: 4px 0; }

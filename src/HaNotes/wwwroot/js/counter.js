@@ -53,10 +53,3 @@ const counters = makeTapper({
 });
 export const tap = counters.tap;
 export const shownValue = c => counters.shown(c.id, c.value);
-
-const quantities = makeTapper({
-  send: (noteId, id, qtyDelta) => api(`notes/${noteId}/items/${id}`, { method: 'PATCH', body: { qtyDelta } }),
-  min: 1, max: 999,
-});
-export const tapQty = quantities.tap;
-export const shownQty = item => quantities.shown(item.id, item.qty ?? 1);

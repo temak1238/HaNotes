@@ -3,7 +3,7 @@ namespace HaNotes;
 /// <param name="GroupSetId">Gruppierung einer Liste: ID oder 0 = keine (Einkaufsliste: 0 = Ladenbereiche).</param>
 public record NotePatch(string? Title, string? Body, string? Color, string? Type, bool? Pinned, bool? Archived, List<string>? Labels, long? GroupSetId = null);
 public record SharingInput(string Visibility, List<string>? UserIds);
-public record ItemInput(string? Text, bool? Done, long? AfterId, long? CategoryId, int? QtyDelta, long? ParentId);
+public record ItemInput(string? Text, bool? Done, long? AfterId, long? CategoryId, int? QtyDelta, long? ParentId, string? Amount = null);
 public record CategoryInput(string? Name, string? Icon);
 public record CategoryOrderInput(List<long> Ids);
 public record CounterInput(string? Name);
@@ -217,9 +217,11 @@ public static class Api
             if (!store.CanSee(v, id)) return Results.NotFound();
             if (input.CategoryId is > 0 and var cat && !store.CategoryAllowed(id, cat)) return Results.BadRequest("Diese Gruppe gehört nicht zur Gruppierung der Liste.");
             if (input.QtyDelta is < -100 or > 100) return Results.BadRequest("Ungültige Mengenänderung.");
+            if (input.Amount is { } amount && (amount.Length > 60 || Amounts.Read(amount) is null))
+                return Results.BadRequest("Menge nicht verstanden – zum Beispiel 3, 400 g oder 2 Dosen.");
             if (input.ParentId is { } parent && store.SetParent(id, itemId, parent) is { } err) return Results.BadRequest(err);
-            if ((input.Text is not null || input.Done is not null || input.CategoryId is not null || input.QtyDelta is not null)
-                && !store.UpdateItem(id, itemId, input.Text is null ? null : Cut(input.Text.Trim(), MaxItem), input.Done, input.CategoryId, input.QtyDelta)) return Results.NotFound();
+            if ((input.Text is not null || input.Done is not null || input.CategoryId is not null || input.QtyDelta is not null || input.Amount is not null)
+                && !store.UpdateItem(id, itemId, input.Text is null ? null : Cut(input.Text.Trim(), MaxItem), input.Done, input.CategoryId, input.QtyDelta, input.Amount)) return Results.NotFound();
             hub.NoteChanged(id, Origin(ctx), await AudienceAsync(store, family, id, ctx.RequestAborted));
             return Results.NoContent();
         });

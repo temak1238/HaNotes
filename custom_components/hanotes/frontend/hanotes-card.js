@@ -148,7 +148,7 @@ class HaNotesCard extends HTMLElement {
     const items = n.items ?? [];
     const open = items.filter(i => !i.done), done = items.filter(i => i.done);
     const row = i => `<label class="item ${i.parentId ? 'sub' : ''} ${i.done ? 'done' : ''}">
-        <input type="checkbox" data-item="${i.id}" ${i.done ? 'checked' : ''}><span>${esc(i.text)}</span></label>`;
+        <input type="checkbox" data-item="${i.id}" ${i.done ? 'checked' : ''}><span>${esc(i.name ?? i.text)}</span>${i.amount ? `<small class="amount">${esc(i.amount)}</small>` : ''}</label>`;
     const groups = n.groups ?? [];
     let list;
     if (groups.length && open.some(i => i.categoryId)) {
@@ -233,6 +233,7 @@ const STYLE = `
   .item.done span { color: var(--secondary-text-color); text-decoration: line-through; }
   .item input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--primary-color); cursor: pointer; }
   .item span { overflow-wrap: anywhere; }
+  .item .amount { margin-left: auto; flex: none; max-width: 45%; color: var(--secondary-text-color); font-size: .88em; }
   .add-row { display: flex; align-items: center; gap: 12px; margin: 4px 16px 12px; padding: 0 0 0 4px;
     border-bottom: 1px solid var(--divider-color); color: var(--secondary-text-color); }
   .add-row ha-icon { --mdc-icon-size: 20px; }

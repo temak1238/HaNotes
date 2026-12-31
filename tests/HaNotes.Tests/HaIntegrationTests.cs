@@ -54,7 +54,7 @@ public class HaIntegrationTests : IDisposable
         // Rezept-App: Artikel und Menge getrennt, der Kochhinweis bleibt weg
         await c.PostAsJsonAsync($"api/integration/lists/{main.Id}/items", new { text = "Ei", description = "3 Stück, Größe L" });
         var ei = (await _app.Client(Anna).GetFromJsonAsync<NoteDto>($"api/notes/{main.Id}"))!.Items.Single(i => i.Id != item.Id);
-        Assert.Equal(("Ei", 3), (ei.Text, ei.Qty));
+        Assert.Equal(("Eier", 3), (ei.Text, ei.Qty));
         await c.DeleteAsync($"api/integration/lists/{main.Id}/items/{ei.Id}");
 
         // Abhaken, umbenennen (mit Menge), löschen

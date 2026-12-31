@@ -101,7 +101,7 @@ public sealed class SyncService(
     }
 
     private static string TaskTitle(string noteType, SyncItemRow i) =>
-        noteType == NoteTypes.ShoppingList && i.Qty > 1 ? $"{i.Qty}× {i.Text}" : i.Text;
+        noteType == NoteTypes.ShoppingList ? Amounts.Compose(i.Qty, i.Amount, i.Text) : i.Text;
 
     private async Task<Counts> SyncListAsync(SyncConfig cfg, OtConnection conn, SyncListSettings list,
         List<OtProject> projects, List<OtSection> sections, CancellationToken ct)

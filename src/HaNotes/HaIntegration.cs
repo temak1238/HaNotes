@@ -132,8 +132,10 @@ public static class HaIntegrationApi
     private static object ItemJson(NoteDto n, ItemDto i) => new
     {
         i.Id, i.ParentId, i.Done, i.CategoryId,
-        // Einkaufsliste: Menge im Text („3× Brot“), damit sie in HA/Assist sichtbar ist
-        text = n.Type == NoteTypes.ShoppingList && i.Qty > 1 ? $"{i.Qty}× {i.Text}" : i.Text,
+        // Einkaufsliste: Menge im Text („3× Brot“, „400 g Mehl“), damit sie in HA/Assist sichtbar ist
+        text = n.Type == NoteTypes.ShoppingList ? Amounts.Compose(i.Qty, i.Amount, i.Text) : i.Text,
+        // … und getrennt für die Dashboard-Karte
+        name = i.Text, amount = i.AmountLabel,
     };
 
     private static readonly System.Text.RegularExpressions.Regex UrlRx = new(@"https?://\S+", System.Text.RegularExpressions.RegexOptions.Compiled);
@@ -274,7 +276,7 @@ public static class HaIntegrationApi
             if (!ha.ExposedLists(store).Contains(id)) return Results.NotFound();
             var text = input.Text?.Trim() ?? "";
             if (text.Length == 0) return Results.BadRequest("Text fehlt.");
-            text = Shopping.WithDescription(text, input.Description);
+            text = Amounts.WithDescription(text, input.Description);
             if (text.Length > 2000) text = text[..2000];
             var item = store.TypeOf(id) == NoteTypes.ShoppingList ? store.AddShoppingItem(id, text) : store.AddItem(id, text, false, null);
             if (item.Result != "exists") hub.NoteChanged(id, null, await Api.AudienceAsync(store, family, id, default));
@@ -286,7 +288,7 @@ public static class HaIntegrationApi
             if (!ha.ExposedLists(store).Contains(id)) return Results.NotFound();
             var text = input.Text?.Trim();
             if (text is { Length: 0 }) return Results.BadRequest("Text fehlt.");
-            if (text is not null) text = Shopping.WithDescription(text, input.Description);
+            if (text is not null) text = Amounts.WithDescription(text, input.Description);
             if (!store.UpdateItem(id, itemId, text, input.Done)) return Results.NotFound();
             hub.NoteChanged(id, null, await Api.AudienceAsync(store, family, id, default));
             return Results.NoContent();

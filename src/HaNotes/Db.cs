@@ -143,7 +143,30 @@ public sealed class Db
             position REAL NOT NULL, created TEXT NOT NULL, created_by TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS ix_attachments_note ON attachments(note_id);
         """,
+        // 12 – Mengenfeld der Einkaufsliste („400 g“, „2 Dosen“) neben der Stückzahl → SplitAmounts
+        "",
     ];
+
+    private const int AmountVersion = 12;
+
+    /// <summary>Migration 12: Mengen, die bisher im Text standen („400 g Mehl“, 2× „Dosen Tomaten“), ins Mengenfeld lösen.</summary>
+    private static void SplitAmounts(SqliteConnection c, SqliteTransaction tx)
+    {
+        if (c.ExecuteScalar<long>("SELECT count(*) FROM pragma_table_info('note_items') WHERE name = 'amount'", transaction: tx) == 0)
+            c.Execute("ALTER TABLE note_items ADD COLUMN amount TEXT NOT NULL DEFAULT ''", transaction: tx);
+        foreach (var (id, text, qty) in c.Query<(long, string, long)>("""
+                     SELECT i.id, i.text, i.qty FROM note_items i JOIN notes n ON n.id = i.note_id WHERE n.type = 'shopping'
+                     """, transaction: tx).ToList())
+        {
+            var p = Amounts.Parse(qty > 1 ? $"{qty}x {text}" : text);
+            if (p.Text != text || p.Amount.Length > 0)
+                c.Execute("UPDATE note_items SET text = @Text, qty = @Qty, amount = @Amount WHERE id = @id", new { p.Text, p.Qty, p.Amount, id }, tx);
+        }
+        // Vorschläge ohne Menge anbieten; der Schlüssel (und damit die Zählung) bleibt
+        foreach (var (note, key, text) in c.Query<(long, string, string)>("SELECT note_id, key, text FROM item_history", transaction: tx).ToList())
+            if (Amounts.Parse(text).Text is var clean && clean != text && Shopping.Key(clean) == key)
+                c.Execute("UPDATE item_history SET text = @clean WHERE note_id = @note AND key = @key", new { clean, note, key }, tx);
+    }
 
     private static readonly string[] BaseMigrations =
     [
@@ -212,7 +235,8 @@ public sealed class Db
         for (var v = (int)version; v < migrations.Length; v++)
         {
             using var tx = c.BeginTransaction();
-            c.Execute(migrations[v], transaction: tx);
+            if (migrations[v].Length > 0) c.Execute(migrations[v], transaction: tx);
+            if (v + 1 == AmountVersion) SplitAmounts(c, tx);
             c.Execute($"PRAGMA user_version = {v + 1};", transaction: tx);
             tx.Commit();
         }
