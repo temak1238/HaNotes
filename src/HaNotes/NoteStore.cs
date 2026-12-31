@@ -535,6 +535,8 @@ public sealed class NoteStore(Db db)
         if (setId is null) return null;
         var learned = c.ExecuteScalar<long?>("SELECT category_id FROM category_map WHERE set_id = @setId AND key = @key", new { setId, key }, tx);
         if (learned is not null) return learned;
+        // „mehl, zum bestäuben“: der Hinweis nach dem Komma soll die Zuordnung nicht bestimmen
+        if (key.IndexOf(',') is > 0 and var comma && CategoryFor(c, tx, setId, key[..comma].TrimEnd()) is { } main) return main;
         if (Shopping.Guess(key) is not { } seed) return null;
         return c.ExecuteScalar<long?>("""
             SELECT c.id FROM shop_categories c JOIN group_sets s ON s.id = c.set_id

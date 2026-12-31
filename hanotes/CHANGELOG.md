@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.19
+
+- Einkaufsliste versteht Mengen aus Rezepten: „400 Gramm Mehl“ wird zu „400 g Mehl“ statt „400× Gramm Mehl“, ebenso
+  Kilogramm, Liter, Milliliter und Zentiliter
+- Küchenmaße wie EL, TL, Prise, Zehe oder Tasse sowie Brüche („1 ½ TL Zimt“) bleiben Text und zählen nicht als Stückzahl
+- Hinweise nach einem Komma („Mehl, zum Bestäuben“) stören die Zuordnung zum Ladenbereich nicht mehr
+
 ## 0.9.18
 
 - Theme-Übernahme robuster: Ob helle oder dunkle Notizfarben passen, entscheidet jetzt die Textfarbe des HA-Themes. Bei

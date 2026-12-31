@@ -13,6 +13,14 @@ public class ShoppingKeyTests
     [InlineData("3 Flaschen Wasser", "wasser")]
     [InlineData("1,5 l Cola", "cola")]
     [InlineData("12", "12")]
+    [InlineData("400 Gramm Mehl", "mehl")]
+    [InlineData("2 EL Öl", "öl")]
+    [InlineData("1 Prise Salz", "salz")]
+    [InlineData("3 Zehen Knoblauch", "knoblauch")]
+    [InlineData("½ TL Zimt", "zimt")]
+    [InlineData("1 1/2 Zwiebeln", "zwiebeln")]
+    [InlineData("10–15 g Hefe", "hefe")]
+    [InlineData("Elche", "elche")]
     public void Key_ohne_Mengenangabe(string text, string key) => Assert.Equal(key, Shopping.Key(text));
 
     [Theory]
@@ -43,12 +51,39 @@ public class QuantityParseTests
     [InlineData("Mehl", 1, "Mehl", false)]
     [InlineData("7up", 1, "7up", false)]
     [InlineData("0 Butter", 1, "0 Butter", false)]
+    [InlineData("400 Gramm Mehl", 1, "400 g Mehl", false)]
+    [InlineData("400 Gramm Mehl, gesiebt", 1, "400 g Mehl, gesiebt", false)]
+    [InlineData("1,5 Liter Milch", 1, "1,5 l Milch", false)]
+    [InlineData("750 Milliliter Milch", 1, "750 ml Milch", false)]
+    [InlineData("1 Kilogramm Kartoffeln", 1, "1 kg Kartoffeln", false)]
+    [InlineData("2 EL Öl", 1, "2 EL Öl", false)]
+    [InlineData("1 Prise Salz", 1, "1 Prise Salz", false)]
+    [InlineData("3 Zehen Knoblauch", 1, "3 Zehen Knoblauch", false)]
+    [InlineData("1 ½ TL Zimt", 1, "1 ½ TL Zimt", false)]
+    [InlineData("1 1/2 Zwiebeln", 1, "1 1/2 Zwiebeln", false)]
+    [InlineData("2 Dosen Tomaten", 2, "Dosen Tomaten", true)]
+    [InlineData("8 Tassen", 8, "Tassen", true)]
+    [InlineData("3 Elstar", 3, "Elstar", true)]
+    [InlineData("2 Grammatikhefte", 2, "Grammatikhefte", true)]
     public void Menge_aus_Eingabe(string input, int qty, string text, bool explicitQty) =>
         Assert.Equal((qty, text, explicitQty), Shopping.ParseQuantity(input));
 }
 
 public class Phase2ApiTests : IDisposable
 {
+    [Fact]
+    public async Task Rezeptzutat_mit_Hinweis_landet_im_richtigen_Bereich()
+    {
+        var c = _app.Client(Anna);
+        var id = (await c.CreateAsync(new { type = "shopping", title = "Einkauf" })).Id;
+        var mehl = await Add(c, id, "400 Gramm Mehl, zum Backen der Kartoffeln");
+        var nur = await Add(c, id, "Reis");
+        Assert.Equal("400 g Mehl, zum Backen der Kartoffeln", mehl.Text);
+        Assert.Equal(1, mehl.Qty);
+        Assert.NotNull(mehl.CategoryId);
+        Assert.Equal(nur.CategoryId, mehl.CategoryId); // Vorrat, nicht Obst & Gemüse
+    }
+
     private readonly TestApp _app = new();
     public void Dispose() => _app.Dispose();
 

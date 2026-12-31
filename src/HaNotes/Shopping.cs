@@ -15,7 +15,13 @@ public static partial class Shopping
         ("Vorrat", "🥫"), ("Getränke", "🧃"), ("Süßes & Snacks", "🍫"), ("Drogerie", "🧴"), ("Haushalt", "🧽"), ("Sonstiges", "📦"),
     ];
 
-    [GeneratedRegex(@"^\s*\d+([.,]\d+)?\s*(x|×|stk\.?|stück|g|gr|kg|l|ml|pck\.?|packung(en)?|dosen?|flaschen?|becher|bund|gläser|glas|netz|tüten?)?\.?\s+", RegexOptions.IgnoreCase)]
+    /// <summary>Zahl in Rezept-Schreibweise: „2“, „1,5“, „1/2“, „1 1/2“, „½“, „1 ½“, „10–15“.</summary>
+    private const string Number = @"(?:(?:\d+\s+)?\d+/\d+|(?:\d+\s*)?[½⅓⅔¼¾⅛⅜⅝⅞]|\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?)";
+
+    /// <summary>Küchenmaße aus Rezepten: eine Angabe zur Zutat, keine Stückzahl zum Einkaufen.</summary>
+    private const string Kitchen = "el|tl|esslöffel|teelöffel|prisen?|msp|messerspitzen?|tassen?|zehen?|schuss|spritzer|tropfen|zweige?|scheiben?";
+
+    [GeneratedRegex(@"^\s*" + Number + @"\s*(x|×|stk\.?|stück|g|gr|gramm|kg|kilogramm|l|liter|ml|milliliter|cl|zentiliter|pck\.?|packung(en)?|dosen?|flaschen?|becher|bund|gläser|glas|netz|tüten?|" + Kitchen + @")?\.?\s+", RegexOptions.IgnoreCase)]
     private static partial Regex Quantity();
 
     [GeneratedRegex(@"\s+")]
@@ -27,18 +33,25 @@ public static partial class Shopping
     [GeneratedRegex(@"^(\S.*?)\s+(?:(\d{1,3})\s*[x×]|[x×]\s*(\d{1,3}))$", RegexOptions.IgnoreCase)]
     private static partial Regex TrailingCount();
 
-    [GeneratedRegex(@"^(g|gr|kg|l|ml|cl)\b\.?", RegexOptions.IgnoreCase)]
+    /// <summary>Was nach einer Zahl steht und sie zur Mengenangabe statt zur Stückzahl macht (auch „1 ½ …“, „1 1/2 …“).</summary>
+    [GeneratedRegex(@"^(?:(g|gr|kg|l|ml|cl)\b\.?|(?:" + Kitchen + @")\.?\s+\S|[½⅓⅔¼¾⅛⅜⅝⅞]|\d+/\d)", RegexOptions.IgnoreCase)]
     private static partial Regex Unit();
+
+    [GeneratedRegex("^(" + Number + @")\s*(kilogramm|gramm|milliliter|zentiliter|liter)\s+(?=\S)", RegexOptions.IgnoreCase)]
+    private static partial Regex LongUnit();
 
     public const int MaxQty = 999;
 
     /// <summary>
     /// „4x Butter“, „4 Butter“, „Butter x4“, „Butter 4x“ → (4, „Butter“, true). Mengen mit Einheit
-    /// („500 g Hack“, „1,5 l Cola“) bleiben Text → (1, Text, false).
+    /// („500 g Hack“, „1,5 l Cola“, „2 EL Öl“) bleiben Text → (1, Text, false); „400 Gramm Mehl“ wird zu „400 g Mehl“.
     /// </summary>
     public static (int Qty, string Text, bool Explicit) ParseQuantity(string input)
     {
-        var s = input.Trim();
+        var s = LongUnit().Replace(input.Trim(), x => x.Groups[1].Value + " " + x.Groups[2].Value.ToLowerInvariant() switch
+        {
+            "kilogramm" => "kg", "gramm" => "g", "milliliter" => "ml", "zentiliter" => "cl", _ => "l",
+        } + " ");
         var m = LeadingCount().Match(s);
         if (m.Success && !Unit().IsMatch(m.Groups[2].Value) && int.TryParse(m.Groups[1].Value, out var q) && q > 0)
             return (Math.Min(q, MaxQty), m.Groups[2].Value.Trim(), true);
