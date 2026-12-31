@@ -40,6 +40,8 @@ class HaNotesTodoList(CoordinatorEntity[HaNotesCoordinator], TodoListEntity):
         TodoListEntityFeature.CREATE_TODO_ITEM
         | TodoListEntityFeature.UPDATE_TODO_ITEM
         | TodoListEntityFeature.DELETE_TODO_ITEM
+        # Menge und Hinweis getrennt vom Artikel (Rezept-Apps) – HaNotes baut daraus einen Text
+        | TodoListEntityFeature.SET_DESCRIPTION_ON_ITEM
     )
 
     # Name = Listenname aus HaNotes, ohne Geräte-Präfix – so heißt die Liste auch für Assist („… auf die Einkaufsliste“)
@@ -83,12 +85,12 @@ class HaNotesTodoList(CoordinatorEntity[HaNotesCoordinator], TodoListEntity):
         ]
 
     async def async_create_todo_item(self, item: TodoItem) -> None:
-        await self.coordinator.api.add_item(self.list_id, item.summary or "")
+        await self.coordinator.api.add_item(self.list_id, item.summary or "", item.description)
         await self.coordinator.async_refresh()  # sofort, nicht gebündelt
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
         await self.coordinator.api.update_item(
-            self.list_id, int(item.uid), text=item.summary, done=item.status == TodoItemStatus.COMPLETED
+            self.list_id, int(item.uid), text=item.summary, done=item.status == TodoItemStatus.COMPLETED, description=item.description
         )
         await self.coordinator.async_refresh()  # sofort, nicht gebündelt
 

@@ -61,6 +61,22 @@ public static partial class Shopping
         return (1, s, false);
     }
 
+    [GeneratedRegex("^" + Number + @"(?:\s*[^\W\d]+\.?)?$")]
+    private static partial Regex Amount();
+
+    /// <summary>
+    /// Beschreibung eines Eintrags aus Home Assistant einarbeiten. Rezept-Apps schicken „Mehl“ mit „400 g, gesiebt“:
+    /// die Menge kommt nach vorn, der Hinweis fürs Kochen entfällt. Jede andere Beschreibung wird angehängt.
+    /// </summary>
+    public static string WithDescription(string text, string? description)
+    {
+        var d = Spaces().Replace(description ?? "", " ").Trim();
+        if (d.Length == 0) return text;
+        // Komma mit Leerzeichen trennt die Teile, „1,5 l“ bleibt ganz
+        var first = d.Split(", ", 2)[0].Trim();
+        return Amount().IsMatch(first) ? $"{first} {text}" : $"{text}, {d}";
+    }
+
     /// <summary>„2x Milch“, „500 g Hack“ → „milch“, „hack“ (für Duplikate, Vorschläge, Kategorien).</summary>
     public static string Key(string text)
     {

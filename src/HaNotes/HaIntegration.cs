@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace HaNotes;
 
-public record IntegrationItemInput(string? Text, bool? Done);
+public record IntegrationItemInput(string? Text, bool? Done, string? Description = null);
 public record HaListsInput(List<long> NoteIds);
 public record ShareInput(string? UserId, string? Subject, string? Text, string? Url, string? Entered);
 
@@ -274,6 +274,7 @@ public static class HaIntegrationApi
             if (!ha.ExposedLists(store).Contains(id)) return Results.NotFound();
             var text = input.Text?.Trim() ?? "";
             if (text.Length == 0) return Results.BadRequest("Text fehlt.");
+            text = Shopping.WithDescription(text, input.Description);
             if (text.Length > 2000) text = text[..2000];
             var item = store.TypeOf(id) == NoteTypes.ShoppingList ? store.AddShoppingItem(id, text) : store.AddItem(id, text, false, null);
             if (item.Result != "exists") hub.NoteChanged(id, null, await Api.AudienceAsync(store, family, id, default));
@@ -285,6 +286,7 @@ public static class HaIntegrationApi
             if (!ha.ExposedLists(store).Contains(id)) return Results.NotFound();
             var text = input.Text?.Trim();
             if (text is { Length: 0 }) return Results.BadRequest("Text fehlt.");
+            if (text is not null) text = Shopping.WithDescription(text, input.Description);
             if (!store.UpdateItem(id, itemId, text, input.Done)) return Results.NotFound();
             hub.NoteChanged(id, null, await Api.AudienceAsync(store, family, id, default));
             return Results.NoContent();

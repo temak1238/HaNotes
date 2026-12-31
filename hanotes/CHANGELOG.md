@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.20
+
+- Rezept-Apps (z. B. Cook Mode auf dem Küchen-Tablet) übergeben Menge und Artikel jetzt getrennt: „400 g Mehl“ kommt ohne
+  Kochhinweise wie „wer mag, kann Vollkornmehl verwenden“ auf die Einkaufsliste
+- To-do-Listen in Home Assistant haben dafür ein Beschreibungsfeld; andere Beschreibungen werden an den Eintrag angehängt
+- Braucht App **und** Integration in Version 0.9.20
+
 ## 0.9.19
 
 - Einkaufsliste versteht Mengen aus Rezepten: „400 Gramm Mehl“ wird zu „400 g Mehl“ statt „400× Gramm Mehl“, ebenso

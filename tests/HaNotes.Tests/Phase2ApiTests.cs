@@ -69,6 +69,24 @@ public class QuantityParseTests
         Assert.Equal((qty, text, explicitQty), Shopping.ParseQuantity(input));
 }
 
+public class ItemDescriptionTests
+{
+    [Theory]
+    [InlineData("Mehl", "400 g, wer mag, kann Vollkornmehl verwenden", "400 g Mehl")]
+    [InlineData("Ei", "3 Stück, Größe L", "3 Stück Ei")]
+    [InlineData("Milch", "1,5 l", "1,5 l Milch")]
+    [InlineData("Salz", "1 Prise", "1 Prise Salz")]
+    [InlineData("Zwiebeln", "2", "2 Zwiebeln")]
+    [InlineData("Zimt", "½ TL, gemahlen", "½ TL Zimt")]
+    [InlineData("Tofu", "200 g, 1 Packung, geräuchert", "200 g Tofu")]
+    [InlineData("Käse", "gerieben, zum Bestreuen", "Käse, gerieben, zum Bestreuen")]
+    [InlineData("Bohnen", "2 Stunden vorher einweichen", "Bohnen, 2 Stunden vorher einweichen")]
+    [InlineData("Brot", "", "Brot")]
+    [InlineData("Brot", null, "Brot")]
+    public void Beschreibung_wird_Menge_oder_Zusatz(string text, string? description, string expected) =>
+        Assert.Equal(expected, Shopping.WithDescription(text, description));
+}
+
 public class Phase2ApiTests : IDisposable
 {
     [Fact]

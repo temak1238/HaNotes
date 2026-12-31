@@ -51,6 +51,12 @@ public class HaIntegrationTests : IDisposable
         var text = (await Lists(c)).GetProperty("lists")[0].GetProperty("items")[0].GetProperty("text").GetString();
         Assert.Equal("2× Milch", text);
 
+        // Rezept-App: Artikel und Menge getrennt, der Kochhinweis bleibt weg
+        await c.PostAsJsonAsync($"api/integration/lists/{main.Id}/items", new { text = "Ei", description = "3 Stück, Größe L" });
+        var ei = (await _app.Client(Anna).GetFromJsonAsync<NoteDto>($"api/notes/{main.Id}"))!.Items.Single(i => i.Id != item.Id);
+        Assert.Equal(("Ei", 3), (ei.Text, ei.Qty));
+        await c.DeleteAsync($"api/integration/lists/{main.Id}/items/{ei.Id}");
+
         // Abhaken, umbenennen (mit Menge), löschen
         (await c.PatchAsJsonAsync($"api/integration/lists/{main.Id}/items/{item.Id}", new { done = true })).EnsureSuccessStatusCode();
         (await c.PatchAsJsonAsync($"api/integration/lists/{main.Id}/items/{item.Id}", new { text = "3× Hafermilch" })).EnsureSuccessStatusCode();

@@ -57,16 +57,23 @@ class HaNotesApi:
         """Alle in HA sichtbaren Listen mit Einträgen."""
         return await self._request("GET", "/lists")
 
-    async def add_item(self, list_id: int, text: str) -> dict[str, Any]:
+    async def add_item(self, list_id: int, text: str, description: str | None = None) -> dict[str, Any]:
         """Eintrag anlegen (Einkaufsliste: Menge, Bereich und Dublettenschutz wie in HaNotes)."""
-        return await self._request("POST", f"/lists/{list_id}/items", {"text": text})
+        body = {"text": text}
+        if description:
+            body["description"] = description
+        return await self._request("POST", f"/lists/{list_id}/items", body)
 
-    async def update_item(self, list_id: int, item_id: int, text: str | None = None, done: bool | None = None) -> None:
+    async def update_item(
+        self, list_id: int, item_id: int, text: str | None = None, done: bool | None = None, description: str | None = None
+    ) -> None:
         body: dict[str, Any] = {}
         if text is not None:
             body["text"] = text
         if done is not None:
             body["done"] = done
+        if description:
+            body["description"] = description
         await self._request("PATCH", f"/lists/{list_id}/items/{item_id}", body)
 
     async def delete_item(self, list_id: int, item_id: int) -> None:
